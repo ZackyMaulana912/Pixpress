@@ -9,7 +9,7 @@ struct PanelView: View {
             header
             ModeToggle(selection: $model.mode)
             DropZone(mode: model.mode) { urls in model.add(urls) }
-            Spacer()
+            FileList(jobs: model.jobs) { model.remove($0) }
             footer
         }
         .padding(16)
@@ -30,6 +30,8 @@ struct PanelView: View {
     private var footer: some View {
         GlassEffectContainer(spacing: 8) {
             HStack {
+                Button("Bersihkan", systemImage: "trash") { model.clear() }
+                    .disabled(model.jobs.isEmpty)
                 Spacer()
                 Button("Keluar", systemImage: "power", action: onQuit)
                     .keyboardShortcut("q")

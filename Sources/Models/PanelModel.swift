@@ -19,4 +19,12 @@ final class PanelModel {
         jobs.append(contentsOf: newJobs)
         return !newJobs.isEmpty
     }
+
+    func remove(_ job: FileJob) {
+        jobs.removeAll { $0.id == job.id }
+    }
+
+    func clear() {
+        jobs.removeAll()
+    }
 }
