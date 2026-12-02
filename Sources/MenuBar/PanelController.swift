@@ -7,6 +7,7 @@ final class PanelController {
     private static let gapBelowMenuBar: CGFloat = 6
     private static let screenMargin: CGFloat = 8
 
+    private let model = PanelModel()
     private lazy var panel: FloatingPanel = makePanel()
 
     var isVisible: Bool { panel.isVisible }
@@ -47,7 +48,7 @@ final class PanelController {
         glass.cornerRadius = 24
         glass.autoresizingMask = [.width, .height]
 
-        let rootView = PanelView { NSApp.terminate(nil) }
+        let rootView = PanelView(model: model) { NSApp.terminate(nil) }
         let hosting = NSHostingView(rootView: rootView)
         hosting.sizingOptions = []
         glass.contentView = hosting

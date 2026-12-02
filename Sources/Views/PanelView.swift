@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct PanelView: View {
+    @Bindable var model: PanelModel
     let onQuit: () -> Void
 
     var body: some View {
         VStack(spacing: 14) {
             header
+            ModeToggle(selection: $model.mode)
             Spacer()
             footer
         }
