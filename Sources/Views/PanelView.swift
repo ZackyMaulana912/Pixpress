@@ -8,6 +8,7 @@ struct PanelView: View {
         VStack(spacing: 14) {
             header
             ModeToggle(selection: $model.mode)
+            DropZone(mode: model.mode) { urls in model.add(urls) }
             Spacer()
             footer
         }
