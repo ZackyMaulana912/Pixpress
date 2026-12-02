@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class StatusItemController: NSObject {
     private let statusItem: NSStatusItem
+    private let panelController = PanelController()
 
     override init() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -15,5 +16,13 @@ final class StatusItemController: NSObject {
         )
         image?.isTemplate = true
         button.image = image
+        button.target = self
+        button.action = #selector(togglePanel(_:))
+    }
+
+    @objc private func togglePanel(_ sender: NSStatusBarButton) {
+        guard let buttonWindow = sender.window else { return }
+        let anchor = buttonWindow.convertToScreen(sender.convert(sender.bounds, to: nil))
+        panelController.toggle(below: anchor)
     }
 }
