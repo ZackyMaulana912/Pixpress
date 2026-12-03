@@ -19,7 +19,13 @@ enum CompressionOutput {
         try? FileManager.default.removeItem(at: temporary.deletingLastPathComponent())
     }
 
+    /// Keeps the result only when it is strictly smaller than the original.
+    /// Otherwise the temporary file is left for `discardTemporary`.
     static func finish(temporary: URL, input: URL, pathExtension: String) throws -> CompressionResult {
+        guard let newSize = byteCount(of: temporary) else { throw CompressionError.writeFailed }
+        if let originalSize = byteCount(of: input), newSize >= originalSize {
+            return .alreadyOptimal
+        }
         let output = try OutputNaming.place(temporary, nextTo: input, pathExtension: pathExtension)
         return .compressed(output: output, byteCount: byteCount(of: output) ?? 0)
     }
