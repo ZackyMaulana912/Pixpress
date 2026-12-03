@@ -28,7 +28,9 @@ enum ImageCompressor {
     }
 
     /// Synchronous and CPU heavy: call it off the main thread.
-    static func compress(_ input: URL, preset: CompressionPreset) throws -> CompressionResult {
+    /// When `keepsMetadata` is false, EXIF, GPS, IPTC and XMP are dropped.
+    /// Orientation is always kept, otherwise rotated photos would display sideways.
+    static func compress(_ input: URL, preset: CompressionPreset, keepsMetadata: Bool) throws -> CompressionResult {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(input as CFURL, sourceOptions) else {
             throw CompressionError.unreadable
@@ -58,8 +60,12 @@ enum ImageCompressor {
         if target.isLossy {
             options[kCGImageDestinationLossyCompressionQuality] = preset.imageQuality
         }
-        let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil)
-        CGImageDestinationAddImageAndMetadata(destination, image, metadata, options as CFDictionary)
+        if keepsMetadata {
+            let metadata = CGImageSourceCopyMetadataAtIndex(source, 0, nil)
+            CGImageDestinationAddImageAndMetadata(destination, image, metadata, options as CFDictionary)
+        } else {
+            CGImageDestinationAddImage(destination, image, options as CFDictionary)
+        }
         guard CGImageDestinationFinalize(destination) else { throw CompressionError.writeFailed }
 
         return try CompressionOutput.finish(temporary: temporary, input: input, pathExtension: target.pathExtension)
