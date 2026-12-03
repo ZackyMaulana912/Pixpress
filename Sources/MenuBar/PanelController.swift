@@ -9,6 +9,7 @@ final class PanelController {
 
     private let model = PanelModel()
     private let settings = AppSettings()
+    private lazy var queue = CompressQueue(model: model, settings: settings)
     private lazy var panel: FloatingPanel = makePanel()
     private var outsideClickMonitor: Any?
     private var statusItemRect: NSRect = .zero
@@ -89,7 +90,12 @@ final class PanelController {
         glass.cornerRadius = 24
         glass.autoresizingMask = [.width, .height]
 
-        let rootView = PanelView(model: model, settings: settings) { NSApp.terminate(nil) }
+        let rootView = PanelView(
+            model: model,
+            settings: settings,
+            onDrop: { [weak self] urls in self?.queue.add(urls) ?? false },
+            onQuit: { NSApp.terminate(nil) }
+        )
         let hosting = NSHostingView(rootView: rootView)
         hosting.sizingOptions = []
         glass.contentView = hosting

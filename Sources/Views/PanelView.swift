@@ -3,6 +3,7 @@ import SwiftUI
 struct PanelView: View {
     @Bindable var model: PanelModel
     let settings: AppSettings
+    let onDrop: ([URL]) -> Bool
     let onQuit: () -> Void
 
     @State private var isShowingSettings = false
@@ -14,7 +15,7 @@ struct PanelView: View {
                 SettingsView(settings: settings)
             } else {
                 ModeToggle(selection: $model.mode)
-                DropZone(mode: model.mode) { urls in model.add(urls) }
+                DropZone(mode: model.mode, onDrop: onDrop)
                 FileList(jobs: model.jobs) { model.remove($0) }
             }
             footer
@@ -40,8 +41,8 @@ struct PanelView: View {
                 if isShowingSettings {
                     Button("Kembali", systemImage: "chevron.left") { isShowingSettings = false }
                 } else {
-                    Button("Bersihkan", systemImage: "trash") { model.clear() }
-                        .disabled(model.jobs.isEmpty)
+                    Button("Bersihkan", systemImage: "trash") { model.clearFinished() }
+                        .disabled(!model.hasFinishedJobs)
                 }
                 Spacer()
                 if !isShowingSettings {
