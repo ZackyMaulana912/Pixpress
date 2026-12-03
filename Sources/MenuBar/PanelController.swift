@@ -83,6 +83,7 @@ final class PanelController {
     private func makePanel() -> FloatingPanel {
         let panel = FloatingPanel(contentRect: NSRect(origin: .zero, size: Self.panelSize))
         panel.onInteraction = { [weak self] in self?.autoCloseTimer.reset() }
+        panel.onEscape = { [weak self] in self?.close() }
 
         let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: Self.panelSize))
         glass.cornerRadius = 24

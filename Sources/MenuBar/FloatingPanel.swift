@@ -7,7 +7,10 @@ final class FloatingPanel: NSPanel {
         .leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown, .scrollWheel,
     ]
 
+    private static let escapeKeyCode: UInt16 = 53
+
     var onInteraction: (() -> Void)?
+    var onEscape: (() -> Void)?
 
     init(contentRect: NSRect) {
         super.init(
@@ -28,6 +31,10 @@ final class FloatingPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == Self.escapeKeyCode, let onEscape {
+            onEscape()
+            return
+        }
         if Self.interactionEvents.contains(event.type) {
             onInteraction?()
         }
