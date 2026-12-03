@@ -7,6 +7,8 @@ enum ImageCompressor {
         let type: UTType
         let pathExtension: String
         let isLossy: Bool
+        /// JPEG has no transparency, so transparent pixels become white.
+        var flattensAlpha = false
     }
 
     static func target(forSourceType identifier: String, inputExtension: String) -> Target? {
@@ -17,6 +19,9 @@ enum ImageCompressor {
             Target(type: .heic, pathExtension: inputExtension, isLossy: true)
         case UTType.png.identifier:
             Target(type: .png, pathExtension: inputExtension, isLossy: false)
+        case UTType.webP.identifier:
+            // ImageIO can read WebP but cannot write it.
+            Target(type: .jpeg, pathExtension: "jpg", isLossy: true, flattensAlpha: true)
         default:
             nil
         }
@@ -33,9 +38,9 @@ enum ImageCompressor {
             throw CompressionError.unsupportedType
         }
         guard CGImageSourceGetCount(source) == 1 else { throw CompressionError.multipleImages }
-        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            throw CompressionError.unreadable
-        }
+        guard let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil),
+              let image = target.flattensAlpha ? flattenedOnWhite(decoded) : decoded
+        else { throw CompressionError.unreadable }
 
         let temporary = try CompressionOutput.temporaryURL(nextTo: input, pathExtension: target.pathExtension)
         defer { CompressionOutput.discardTemporary(temporary) }
@@ -58,5 +63,30 @@ enum ImageCompressor {
         guard CGImageDestinationFinalize(destination) else { throw CompressionError.writeFailed }
 
         return try CompressionOutput.finish(temporary: temporary, input: input, pathExtension: target.pathExtension)
+    }
+
+    static func flattenedOnWhite(_ image: CGImage) -> CGImage? {
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast:
+            return image
+        default:
+            break
+        }
+        let colorSpace = image.colorSpace.flatMap { $0.model == .rgb ? $0 : nil }
+            ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let context = CGContext(
+            data: nil,
+            width: image.width,
+            height: image.height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+        let bounds = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(bounds)
+        context.draw(image, in: bounds)
+        return context.makeImage()
     }
 }
