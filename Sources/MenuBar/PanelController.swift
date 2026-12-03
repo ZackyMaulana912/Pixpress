@@ -10,6 +10,8 @@ final class PanelController {
     private let model = PanelModel()
     private let settings = AppSettings()
     private lazy var panel: FloatingPanel = makePanel()
+    private var outsideClickMonitor: Any?
+    private var statusItemRect: NSRect = .zero
     private lazy var autoCloseTimer = AutoCloseTimer(
         duration: { [settings] in .seconds(settings.autoCloseSeconds) },
         shouldPause: { [weak self] in self?.isPointerOverPanel ?? false },
@@ -33,14 +35,37 @@ final class PanelController {
     }
 
     func show(below anchor: NSRect) {
+        statusItemRect = anchor
         panel.setFrameOrigin(origin(below: anchor))
         panel.makeKeyAndOrderFront(nil)
         autoCloseTimer.start()
+        startOutsideClickMonitor()
     }
 
     func close() {
+        stopOutsideClickMonitor()
         autoCloseTimer.stop()
         panel.orderOut(nil)
+    }
+
+    /// The status item click also arrives here, so it is ignored and left to
+    /// the status item's own toggle action.
+    private func startOutsideClickMonitor() {
+        guard outsideClickMonitor == nil else { return }
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.statusItemRect.contains(NSEvent.mouseLocation) else { return }
+                self.close()
+            }
+        }
+    }
+
+    private func stopOutsideClickMonitor() {
+        guard let outsideClickMonitor else { return }
+        NSEvent.removeMonitor(outsideClickMonitor)
+        self.outsideClickMonitor = nil
     }
 
     private func origin(below anchor: NSRect) -> NSPoint {
