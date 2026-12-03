@@ -3,6 +3,12 @@ import AppKit
 /// Non-activating panel that can still become key, so it receives clicks and keys
 /// without pulling focus away from the frontmost app.
 final class FloatingPanel: NSPanel {
+    private static let interactionEvents: Set<NSEvent.EventType> = [
+        .leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown, .scrollWheel,
+    ]
+
+    var onInteraction: (() -> Void)?
+
     init(contentRect: NSRect) {
         super.init(
             contentRect: contentRect,
@@ -19,6 +25,13 @@ final class FloatingPanel: NSPanel {
         hasShadow = true
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if Self.interactionEvents.contains(event.type) {
+            onInteraction?()
+        }
+        super.sendEvent(event)
     }
 
     override var canBecomeKey: Bool { true }
