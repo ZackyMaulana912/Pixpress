@@ -12,10 +12,17 @@ final class PanelController {
     private lazy var panel: FloatingPanel = makePanel()
     private lazy var autoCloseTimer = AutoCloseTimer(
         duration: { [settings] in .seconds(settings.autoCloseSeconds) },
+        shouldPause: { [weak self] in self?.isPointerOverPanel ?? false },
         onTimeout: { [weak self] in self?.close() }
     )
 
     var isVisible: Bool { panel.isVisible }
+
+    /// Polled rather than tracked with NSTrackingArea, because the pointer
+    /// location stays current during drag sessions started in other apps.
+    private var isPointerOverPanel: Bool {
+        panel.isVisible && panel.frame.contains(NSEvent.mouseLocation)
+    }
 
     func toggle(below anchor: NSRect) {
         if panel.isVisible {

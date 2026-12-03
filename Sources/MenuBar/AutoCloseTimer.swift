@@ -1,18 +1,25 @@
 import Foundation
 
 /// Counts idle time while the panel is open and fires once the configured
-/// duration has passed without being reset.
+/// duration has passed without being reset. While `shouldPause` returns true
+/// the idle time is held at zero, so counting starts over once it turns false.
 @MainActor
 final class AutoCloseTimer {
     private static let tickInterval: Duration = .milliseconds(250)
 
     private let duration: () -> Duration
+    private let shouldPause: () -> Bool
     private let onTimeout: () -> Void
     private var task: Task<Void, Never>?
     private var idleSince = ContinuousClock.now
 
-    init(duration: @escaping () -> Duration, onTimeout: @escaping () -> Void) {
+    init(
+        duration: @escaping () -> Duration,
+        shouldPause: @escaping () -> Bool,
+        onTimeout: @escaping () -> Void
+    ) {
         self.duration = duration
+        self.shouldPause = shouldPause
         self.onTimeout = onTimeout
     }
 
@@ -38,6 +45,10 @@ final class AutoCloseTimer {
     }
 
     private func tick() {
+        if shouldPause() {
+            reset()
+            return
+        }
         guard ContinuousClock.now - idleSince >= duration() else { return }
         stop()
         onTimeout()
