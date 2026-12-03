@@ -15,9 +15,22 @@ final class PanelModel {
         let newJobs = urls
             .filter { $0.isFileURL && !existing.contains($0) }
             .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
-            .map(FileJob.init(url:))
+            .map { FileJob(url: $0, mode: mode) }
         jobs.append(contentsOf: newJobs)
         return !newJobs.isEmpty
+    }
+
+    var isProcessing: Bool {
+        jobs.contains { $0.state.isPending }
+    }
+
+    func job(withID id: FileJob.ID) -> FileJob? {
+        jobs.first { $0.id == id }
+    }
+
+    func update(_ id: FileJob.ID, to state: JobState) {
+        guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
+        jobs[index].state = state
     }
 
     func remove(_ job: FileJob) {
