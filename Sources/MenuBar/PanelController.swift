@@ -8,7 +8,12 @@ final class PanelController {
     private static let screenMargin: CGFloat = 8
 
     private let model = PanelModel()
+    private let settings = AppSettings()
     private lazy var panel: FloatingPanel = makePanel()
+    private lazy var autoCloseTimer = AutoCloseTimer(
+        duration: { [settings] in .seconds(settings.autoCloseSeconds) },
+        onTimeout: { [weak self] in self?.close() }
+    )
 
     var isVisible: Bool { panel.isVisible }
 
@@ -23,9 +28,11 @@ final class PanelController {
     func show(below anchor: NSRect) {
         panel.setFrameOrigin(origin(below: anchor))
         panel.makeKeyAndOrderFront(nil)
+        autoCloseTimer.start()
     }
 
     func close() {
+        autoCloseTimer.stop()
         panel.orderOut(nil)
     }
 
