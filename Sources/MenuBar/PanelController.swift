@@ -89,7 +89,7 @@ final class PanelController {
         glass.cornerRadius = 24
         glass.autoresizingMask = [.width, .height]
 
-        let rootView = PanelView(model: model) { NSApp.terminate(nil) }
+        let rootView = PanelView(model: model, settings: settings) { NSApp.terminate(nil) }
         let hosting = NSHostingView(rootView: rootView)
         hosting.sizingOptions = []
         glass.contentView = hosting

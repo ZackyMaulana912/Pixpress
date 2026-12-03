@@ -2,14 +2,21 @@ import SwiftUI
 
 struct PanelView: View {
     @Bindable var model: PanelModel
+    let settings: AppSettings
     let onQuit: () -> Void
+
+    @State private var isShowingSettings = false
 
     var body: some View {
         VStack(spacing: 14) {
             header
-            ModeToggle(selection: $model.mode)
-            DropZone(mode: model.mode) { urls in model.add(urls) }
-            FileList(jobs: model.jobs) { model.remove($0) }
+            if isShowingSettings {
+                SettingsView(settings: settings)
+            } else {
+                ModeToggle(selection: $model.mode)
+                DropZone(mode: model.mode) { urls in model.add(urls) }
+                FileList(jobs: model.jobs) { model.remove($0) }
+            }
             footer
         }
         .padding(16)
@@ -18,7 +25,7 @@ struct PanelView: View {
 
     private var header: some View {
         HStack {
-            Text("Pixpress")
+            Text(isShowingSettings ? "Pengaturan" : "Pixpress")
                 .font(.headline)
             Spacer()
             Text("Semua proses di Mac ini")
@@ -30,9 +37,18 @@ struct PanelView: View {
     private var footer: some View {
         GlassEffectContainer(spacing: 8) {
             HStack {
-                Button("Bersihkan", systemImage: "trash") { model.clear() }
-                    .disabled(model.jobs.isEmpty)
+                if isShowingSettings {
+                    Button("Kembali", systemImage: "chevron.left") { isShowingSettings = false }
+                } else {
+                    Button("Bersihkan", systemImage: "trash") { model.clear() }
+                        .disabled(model.jobs.isEmpty)
+                }
                 Spacer()
+                if !isShowingSettings {
+                    Button("Pengaturan", systemImage: "gearshape") { isShowingSettings = true }
+                        .labelStyle(.iconOnly)
+                        .help("Pengaturan")
+                }
                 Button("Keluar", systemImage: "power", action: onQuit)
                     .keyboardShortcut("q")
             }
