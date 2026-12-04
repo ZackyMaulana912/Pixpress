@@ -35,3 +35,28 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.zackymaulana.pixpress
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
+  PixpressTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Pixpress
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zackymaulana.pixpress.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Pixpress.app/Contents/MacOS/Pixpress
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  Pixpress:
+    build:
+      targets:
+        Pixpress: all
+        PixpressTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - PixpressTests

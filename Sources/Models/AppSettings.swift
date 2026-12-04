@@ -1,6 +1,14 @@
 import Foundation
 import Observation
 
+/// The subset of UserDefaults that settings need, so tests can use memory instead of disk.
+protocol SettingsStore: AnyObject {
+    func object(forKey defaultName: String) -> Any?
+    func set(_ value: Any?, forKey defaultName: String)
+}
+
+extension UserDefaults: SettingsStore {}
+
 @MainActor
 @Observable
 final class AppSettings {
@@ -13,7 +21,7 @@ final class AppSettings {
         static let keepsMetadata = "keepsMetadata"
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any SettingsStore
 
     var autoCloseSeconds: Int {
         didSet {
@@ -35,12 +43,12 @@ final class AppSettings {
         didSet { defaults.set(keepsMetadata, forKey: Key.keepsMetadata) }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: any SettingsStore = UserDefaults.standard) {
         self.defaults = defaults
         let stored = defaults.object(forKey: Key.autoCloseSeconds) as? Int
         autoCloseSeconds = Self.clamp(stored ?? Self.defaultAutoCloseSeconds)
-        preset = defaults.string(forKey: Key.preset).flatMap(CompressionPreset.init(rawValue:)) ?? .default
-        keepsMetadata = defaults.bool(forKey: Key.keepsMetadata)
+        preset = (defaults.object(forKey: Key.preset) as? String).flatMap(CompressionPreset.init(rawValue:)) ?? .default
+        keepsMetadata = defaults.object(forKey: Key.keepsMetadata) as? Bool ?? false
     }
 
     private static func clamp(_ value: Int) -> Int {
