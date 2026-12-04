@@ -17,25 +17,87 @@ struct FileRow: View {
                     .font(.callout)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(sizeText)
+                detail
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
-            Button("Hapus dari daftar", systemImage: "xmark.circle.fill", action: onRemove)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .opacity(isHovered ? 1 : 0)
+            trailing
+                .frame(width: 20)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background(.quaternary.opacity(isHovered ? 1 : 0), in: .rect(cornerRadius: 10))
         .onHover { isHovered = $0 }
+        .accessibilityElement(children: .combine)
     }
 
-    private var sizeText: String {
-        guard let byteCount = job.byteCount else { return "Ukuran tidak diketahui" }
-        return ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
+    @ViewBuilder
+    private var detail: some View {
+        switch job.state {
+        case .waiting:
+            Text("\(originalSize) · Menunggu")
+                .foregroundStyle(.secondary)
+        case .processing:
+            Text("\(originalSize) · Memproses...")
+                .foregroundStyle(.secondary)
+        case .compressed(_, let byteCount):
+            HStack(spacing: 4) {
+                Text("\(originalSize) → \(Self.format(byteCount))")
+                    .foregroundStyle(.secondary)
+                if let saving = savingPercent(newByteCount: byteCount) {
+                    Text("-\(saving)%")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.tint)
+                }
+            }
+        case .alreadyOptimal:
+            Text("\(originalSize) · Sudah optimal")
+                .foregroundStyle(.secondary)
+        case .failed(let message):
+            Text(message)
+                .foregroundStyle(.orange)
+        }
+    }
+
+    @ViewBuilder
+    private var trailing: some View {
+        if isHovered && !job.state.isPending {
+            Button("Hapus dari daftar", systemImage: "xmark.circle.fill", action: onRemove)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+        } else {
+            switch job.state {
+            case .waiting:
+                Image(systemName: "clock")
+                    .foregroundStyle(.secondary)
+            case .processing:
+                ProgressView()
+                    .controlSize(.small)
+            case .compressed:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.tint)
+            case .alreadyOptimal:
+                Image(systemName: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            case .failed:
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    private var originalSize: String {
+        job.byteCount.map(Self.format) ?? "Ukuran tidak diketahui"
+    }
+
+    private func savingPercent(newByteCount: Int64) -> Int? {
+        guard let original = job.byteCount, original > 0 else { return nil }
+        return Int((1 - Double(newByteCount) / Double(original)) * 100)
+    }
+
+    private static func format(_ byteCount: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
     }
 }
