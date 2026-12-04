@@ -26,8 +26,8 @@ struct TestFiles {
 
     /// A photo-like image: a smooth gradient with fine noise on top, so lossy
     /// encoders behave the way they do on real photos.
-    static func makeImage(width: Int = 1600, height: Int = 1200, transparentCorner: Bool = false) -> CGImage {
-        let alpha = transparentCorner ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
+    static func makeImage(width: Int = 1600, height: Int = 1200, transparentCorner: Bool = false, withAlphaChannel: Bool = false) -> CGImage {
+        let alpha = transparentCorner || withAlphaChannel ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
         let colorSpace = CGColorSpace(name: CGColorSpace.sRGB)!
         let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

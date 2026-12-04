@@ -109,7 +109,7 @@ struct ImageCompressorTests {
     }
 
     @Test func webpBecomesJpeg() {
-        let target = ImageCompressor.target(forSourceType: "org.webmproject.webp", inputExtension: "webp")
+        let target = ImageCompressor.target(forSourceType: "org.webmproject.webp", inputExtension: "webp", isOpaque: false)
         #expect(target?.type == .jpeg)
         #expect(target?.pathExtension == "jpg")
         #expect(target?.flattensAlpha == true)
@@ -127,5 +127,46 @@ struct ImageCompressorTests {
         context.draw(flattened, in: CGRect(x: -2, y: -37, width: 40, height: 40))
         let pixel = context.data!.assumingMemoryBound(to: UInt8.self)
         #expect([pixel[0], pixel[1], pixel[2], pixel[3]] == [255, 255, 255, 255])
+    }
+
+    @Test func presetsReachTheirTargetOnAHighQualityPhoto() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = files.writeImage("photo.jpg", type: "public.jpeg", quality: 0.98, image: TestFiles.makeImage(width: 2400, height: 1600))
+        let original = Double(TestFiles.byteCount(of: input))
+        var reductions: [Double] = []
+        for preset in CompressionPreset.allCases {
+            guard case .compressed(_, let byteCount) = try ImageCompressor.compress(input, preset: preset, keepsMetadata: false) else {
+                Issue.record("expected a compressed result for \(preset)")
+                return
+            }
+            let reduction = 1 - Double(byteCount) / original
+            reductions.append(reduction)
+            #expect(reduction >= preset.targetReduction, "\(preset) only saved \(reduction)")
+        }
+        #expect(reductions[0] < reductions[1] && reductions[1] < reductions[2])
+    }
+
+    @Test func opaquePngBecomesJpeg() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        // Screenshots carry an alpha channel even when every pixel is opaque.
+        let input = files.writeImage("layar.png", type: "public.png", image: TestFiles.makeImage(width: 800, height: 600, transparentCorner: false, withAlphaChannel: true))
+
+        guard case .compressed(let output, let byteCount) = try ImageCompressor.compress(input, preset: .light, keepsMetadata: false) else {
+            Issue.record("expected a compressed result")
+            return
+        }
+        #expect(output.lastPathComponent == "layar-pixpress.jpg")
+        #expect(byteCount < TestFiles.byteCount(of: input) / 2)
+    }
+
+    @Test func transparentPngStaysPng() throws {
+        let image = TestFiles.makeImage(width: 64, height: 64, transparentCorner: true)
+        #expect(!ImageCompressor.isOpaque(image))
+        let target = ImageCompressor.target(forSourceType: "public.png", inputExtension: "png", isOpaque: false)
+        #expect(target?.type == .png)
+        #expect(target?.encoding == .lossless)
+        #expect(ImageCompressor.target(forSourceType: "public.png", inputExtension: "png", isOpaque: true)?.type == .jpeg)
     }
 }

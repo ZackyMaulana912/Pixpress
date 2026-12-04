@@ -90,4 +90,21 @@ struct PDFCompressorTests {
         }
         #expect(!files.contents().contains { $0.contains("pixpress") })
     }
+
+    @Test func presetsGiveDifferentSizesAndLightReachesItsTarget() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = makePDF(in: files)
+        let original = Double(TestFiles.byteCount(of: input))
+        var sizes: [Int64] = []
+        for preset in CompressionPreset.allCases {
+            guard case .compressed(_, let byteCount) = try PDFCompressor.compress(input, preset: preset, keepsMetadata: false) else {
+                Issue.record("expected a compressed result for \(preset)")
+                return
+            }
+            sizes.append(byteCount)
+        }
+        #expect(1 - Double(sizes[0]) / original >= CompressionPreset.light.targetReduction)
+        #expect(sizes[0] > sizes[1] && sizes[1] > sizes[2])
+    }
 }
