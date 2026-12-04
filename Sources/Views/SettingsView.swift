@@ -18,6 +18,7 @@ struct SettingsView: View {
         VStack(spacing: 12) {
             autoCloseSection
             metadataSection
+            AboutSection()
         }
         .frame(maxHeight: .infinity, alignment: .top)
     }
