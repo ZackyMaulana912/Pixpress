@@ -15,7 +15,10 @@ final class PanelController {
     private var statusItemRect: NSRect = .zero
     private lazy var autoCloseTimer = AutoCloseTimer(
         duration: { [settings] in .seconds(settings.autoCloseSeconds) },
-        shouldPause: { [weak self] in self?.isPointerOverPanel ?? false },
+        shouldPause: { [weak self] in
+            guard let self else { return false }
+            return self.isPointerOverPanel || self.model.isProcessing
+        },
         onTimeout: { [weak self] in self?.close() }
     )
 
