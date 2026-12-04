@@ -19,6 +19,7 @@ final class AppSettings {
         static let autoCloseSeconds = "autoCloseSeconds"
         static let preset = "compressionPreset"
         static let keepsMetadata = "keepsMetadata"
+        static let upscaleScale = "upscaleScale"
     }
 
     @ObservationIgnored private let defaults: any SettingsStore
@@ -43,12 +44,17 @@ final class AppSettings {
         didSet { defaults.set(keepsMetadata, forKey: Key.keepsMetadata) }
     }
 
+    var upscaleScale: UpscaleScale {
+        didSet { defaults.set(upscaleScale.rawValue, forKey: Key.upscaleScale) }
+    }
+
     init(defaults: any SettingsStore = UserDefaults.standard) {
         self.defaults = defaults
         let stored = defaults.object(forKey: Key.autoCloseSeconds) as? Int
         autoCloseSeconds = Self.clamp(stored ?? Self.defaultAutoCloseSeconds)
         preset = (defaults.object(forKey: Key.preset) as? String).flatMap(CompressionPreset.init(rawValue:)) ?? .default
         keepsMetadata = defaults.object(forKey: Key.keepsMetadata) as? Bool ?? false
+        upscaleScale = (defaults.object(forKey: Key.upscaleScale) as? Int).flatMap(UpscaleScale.init(rawValue:)) ?? .default
     }
 
     private static func clamp(_ value: Int) -> Int {

@@ -3,7 +3,7 @@ import Testing
 @testable import Pixpress
 
 @MainActor
-struct CompressQueueTests {
+struct JobQueueTests {
     private func waitUntilIdle(_ model: PanelModel) async throws -> Int {
         var peak = 0
         let deadline = ContinuousClock.now + .seconds(60)
@@ -23,13 +23,13 @@ struct CompressQueueTests {
             files.writeImage("foto\($0).jpg", type: "public.jpeg", quality: 0.98, image: TestFiles.makeImage(width: 3000, height: 2000))
         }
         let model = PanelModel()
-        let queue = CompressQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
 
         #expect(queue.add([bad] + images))
         let peak = try await waitUntilIdle(model)
 
         #expect(!model.isProcessing)
-        #expect(peak == CompressQueue.maxConcurrent)
+        #expect(peak == JobQueue.maxConcurrent)
         #expect(model.jobs.count == 6)
         #expect(model.jobs.first?.state == .failed(message: "Tipe file tidak didukung"))
         let compressed = model.jobs.filter {
@@ -44,7 +44,7 @@ struct CompressQueueTests {
         defer { files.remove() }
         let image = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.98)
         let model = PanelModel()
-        let queue = CompressQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
 
         #expect(queue.add([image]))
         #expect(!queue.add([image]))
@@ -56,18 +56,47 @@ struct CompressQueueTests {
         #expect(files.contents() == ["foto-pixpress-2.jpg", "foto-pixpress.jpg", "foto.jpg"])
     }
 
-    @Test func upscaleIsNotAvailableYet() async throws {
+    @Test func upscalesOneAtATimeAndRejectsPdf() async throws {
         let files = try TestFiles()
         defer { files.remove() }
-        let image = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.98)
+        let pdf = files.url("dokumen.pdf")
+        try Data("%PDF-1.4\n%%EOF\n".utf8).write(to: pdf)
+        let images = (0..<3).map {
+            files.writeImage("foto\($0).jpg", type: "public.jpeg", quality: 0.9, image: TestFiles.makeImage(width: 400, height: 300))
+        }
         let model = PanelModel()
         model.mode = .upscale
-        let queue = CompressQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+        let settings = AppSettings(defaults: MemoryStore())
+        settings.upscaleScale = .quadruple
+        let queue = JobQueue(model: model, settings: settings)
+
+        queue.add([pdf] + images)
+        let peak = try await waitUntilIdle(model)
+
+        #expect(peak == 1)
+        #expect(model.jobs.first?.state == .failed(message: "Upscale hanya untuk gambar"))
+        let sizes = model.jobs.compactMap { job -> Int? in
+            if case .upscaled(_, _, let width, _) = job.state { return width }
+            return nil
+        }
+        #expect(sizes == [1600, 1600, 1600])
+        #expect(files.contents().filter { $0.contains("-pixpress-4x") }.count == 3)
+    }
+
+    @Test func settingsChangedAfterDropDoNotAffectQueuedFiles() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let image = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.9, image: TestFiles.makeImage(width: 300, height: 200))
+        let model = PanelModel()
+        model.mode = .upscale
+        let settings = AppSettings(defaults: MemoryStore())
+        settings.upscaleScale = .double
+        let queue = JobQueue(model: model, settings: settings)
 
         queue.add([image])
+        settings.upscaleScale = .quadruple
         _ = try await waitUntilIdle(model)
 
-        #expect(model.jobs.first?.state == .failed(message: "Upscale belum tersedia"))
-        #expect(files.contents() == ["foto.jpg"])
+        #expect(files.contents() == ["foto-pixpress-2x.jpg", "foto.jpg"])
     }
 }

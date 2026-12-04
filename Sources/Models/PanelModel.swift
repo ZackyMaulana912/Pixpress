@@ -11,12 +11,12 @@ final class PanelModel {
     /// A file dropped again after it finished replaces its old row.
     /// Returns true when at least one file was added.
     @discardableResult
-    func add(_ urls: [URL]) -> Bool {
+    func add(_ urls: [URL], preset: CompressionPreset = .default, scale: UpscaleScale = .default) -> Bool {
         let pending = Set(jobs.filter(\.state.isPending).map(\.url))
         let newJobs = urls
             .filter { $0.isFileURL && !pending.contains($0) }
             .filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
-            .map { FileJob(url: $0, mode: mode) }
+            .map { FileJob(url: $0, mode: mode, preset: preset, scale: scale) }
         let replaced = Set(newJobs.map(\.url))
         jobs.removeAll { replaced.contains($0.url) }
         jobs.append(contentsOf: newJobs)
@@ -38,6 +38,13 @@ final class PanelModel {
     func update(_ id: FileJob.ID, to state: JobState) {
         guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[index].state = state
+        jobs[index].progress = nil
+    }
+
+    /// Ignored once the job has finished, since progress reports can arrive late.
+    func setProgress(_ id: FileJob.ID, to progress: Double) {
+        guard let index = jobs.firstIndex(where: { $0.id == id }), jobs[index].state == .processing else { return }
+        jobs[index].progress = progress
     }
 
     func remove(_ job: FileJob) {

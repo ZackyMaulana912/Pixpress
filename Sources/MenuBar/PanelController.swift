@@ -9,7 +9,7 @@ final class PanelController {
 
     private let model = PanelModel()
     private let settings = AppSettings()
-    private lazy var queue = CompressQueue(model: model, settings: settings)
+    private lazy var queue = JobQueue(model: model, settings: settings)
     private lazy var panel: FloatingPanel = makePanel()
     private var statusItemRect: NSRect = .zero
     private lazy var outsideClickMonitor = OutsideClickMonitor(

@@ -6,12 +6,21 @@ enum JobState: Hashable, Sendable {
     case compressed(output: URL, byteCount: Int64)
     /// The result was not smaller than the original, so it was discarded.
     case alreadyOptimal
+    case upscaled(output: URL, byteCount: Int64, width: Int, height: Int)
     case failed(message: String)
 
     var isPending: Bool {
         switch self {
         case .waiting, .processing: true
-        case .compressed, .alreadyOptimal, .failed: false
+        case .compressed, .alreadyOptimal, .upscaled, .failed: false
+        }
+    }
+
+    /// The file Pixpress wrote, if any.
+    var output: URL? {
+        switch self {
+        case .compressed(let output, _), .upscaled(let output, _, _, _): output
+        case .waiting, .processing, .alreadyOptimal, .failed: nil
         }
     }
 }

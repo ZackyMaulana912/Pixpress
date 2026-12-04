@@ -36,11 +36,12 @@ struct FileRow: View {
     private var detail: some View {
         switch job.state {
         case .waiting:
-            Text("\(originalSize) · Menunggu")
+            Text("\(originalSize) · Menunggu\(scaleNote)")
                 .foregroundStyle(.secondary)
         case .processing:
-            Text("\(originalSize) · Memproses...")
+            Text(processingText)
                 .foregroundStyle(.secondary)
+                .monospacedDigit()
         case .compressed(_, let byteCount):
             HStack(spacing: 4) {
                 Text("\(originalSize) → \(Self.format(byteCount))")
@@ -53,6 +54,9 @@ struct FileRow: View {
             }
         case .alreadyOptimal:
             Text("\(originalSize) · Sudah optimal")
+                .foregroundStyle(.secondary)
+        case .upscaled(_, let byteCount, let width, let height):
+            Text("\(width) × \(height) px · \(Self.format(byteCount))")
                 .foregroundStyle(.secondary)
         case .failed(let message):
             Text(message)
@@ -73,9 +77,15 @@ struct FileRow: View {
                 Image(systemName: "clock")
                     .foregroundStyle(.secondary)
             case .processing:
-                ProgressView()
-                    .controlSize(.small)
-            case .compressed:
+                if let progress = job.progress {
+                    ProgressView(value: progress)
+                        .progressViewStyle(.circular)
+                        .controlSize(.small)
+                } else {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            case .compressed, .upscaled:
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.tint)
             case .alreadyOptimal:
@@ -86,6 +96,17 @@ struct FileRow: View {
                     .foregroundStyle(.orange)
             }
         }
+    }
+
+    private var scaleNote: String {
+        job.mode == .upscale ? " · \(job.scale.title)" : ""
+    }
+
+    private var processingText: String {
+        guard job.mode == .upscale else { return "\(originalSize) · Memproses..." }
+        guard let progress = job.progress else { return "Menyiapkan model..." }
+        if progress >= 1 { return "Menyimpan hasil..." }
+        return "Memperbesar \(job.scale.title) · \(Int(progress * 100))%"
     }
 
     private var originalSize: String {
