@@ -15,6 +15,31 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        VStack(spacing: 12) {
+            autoCloseSection
+            metadataSection
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var metadataSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle(isOn: $settings.keepsMetadata) {
+                Text("Pertahankan metadata")
+                    .font(.callout.weight(.semibold))
+            }
+            .toggleStyle(.switch)
+            Text("Kalau mati, info kamera (EXIF), lokasi GPS, dan penulis PDF dihapus dari hasil. Arah foto tetap disimpan.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    }
+
+    private var autoCloseSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Tutup otomatis")
                 .font(.callout.weight(.semibold))
@@ -39,6 +64,5 @@ struct SettingsView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
