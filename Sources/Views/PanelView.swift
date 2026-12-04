@@ -15,8 +15,9 @@ struct PanelView: View {
                 SettingsView(settings: settings)
             } else {
                 ModeToggle(selection: $model.mode)
-                if model.mode == .compress {
-                    PresetPicker(selection: $settings.preset)
+                switch model.mode {
+                case .compress: PresetPicker(selection: $settings.preset)
+                case .upscale: ScalePicker(selection: $settings.upscaleScale)
                 }
                 DropZone(mode: model.mode, onDrop: onDrop)
                 FileList(jobs: model.jobs) { model.remove($0) }
