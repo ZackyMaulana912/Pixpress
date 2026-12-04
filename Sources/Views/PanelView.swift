@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PanelView: View {
     @Bindable var model: PanelModel
-    let settings: AppSettings
+    @Bindable var settings: AppSettings
     let onDrop: ([URL]) -> Bool
     let onQuit: () -> Void
 
@@ -15,6 +15,9 @@ struct PanelView: View {
                 SettingsView(settings: settings)
             } else {
                 ModeToggle(selection: $model.mode)
+                if model.mode == .compress {
+                    PresetPicker(selection: $settings.preset)
+                }
                 DropZone(mode: model.mode, onDrop: onDrop)
                 FileList(jobs: model.jobs) { model.remove($0) }
             }
