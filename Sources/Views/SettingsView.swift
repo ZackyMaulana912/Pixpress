@@ -25,11 +25,14 @@ struct SettingsView: View {
 
     private var metadataSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: $settings.keepsMetadata) {
+            HStack {
                 Text("Pertahankan metadata")
                     .font(.callout.weight(.semibold))
+                Spacer()
+                Toggle("Pertahankan metadata", isOn: $settings.keepsMetadata)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
             }
-            .toggleStyle(.switch)
             Text("Kalau mati, info kamera (EXIF), lokasi GPS, dan penulis PDF dihapus dari hasil. Arah foto tetap disimpan.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
