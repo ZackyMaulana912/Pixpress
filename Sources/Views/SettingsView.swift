@@ -14,13 +14,49 @@ struct SettingsView: View {
         Double(AppSettings.autoCloseRange.lowerBound)...Double(AppSettings.autoCloseRange.upperBound)
     }
 
+    @State private var launchAtLogin = LaunchAtLogin()
+
+    private var launchAtLoginBinding: Binding<Bool> {
+        Binding(
+            get: { launchAtLogin.isEnabled },
+            set: { launchAtLogin.setEnabled($0) }
+        )
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
-            autoCloseSection
-            metadataSection
-            AboutSection()
+        ScrollView {
+            VStack(spacing: 12) {
+                launchSection
+                autoCloseSection
+                metadataSection
+                AboutSection()
+            }
         }
+        .scrollIndicators(.automatic)
         .frame(maxHeight: .infinity, alignment: .top)
+        .onAppear { launchAtLogin.refresh() }
+    }
+
+    private var launchSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Buka saat Mac menyala")
+                    .font(.callout.weight(.semibold))
+                Spacer()
+                Toggle("Buka saat Mac menyala", isOn: launchAtLoginBinding)
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+            if let message = launchAtLogin.message {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
 
     private var metadataSection: some View {
