@@ -5,7 +5,7 @@
 <h1 align="center">Pixpress</h1>
 
 <p align="center">
-  Kecilkan dan perbesar gambar langsung dari menu bar Mac.<br>
+  Kecilkan ukuran file foto dan PDF, atau perbesar resolusi gambar, langsung dari menu bar Mac.<br>
   Tarik file ke panel, hasilnya muncul di samping file asli.
 </p>
 
@@ -21,10 +21,10 @@
 
 ## Untuk apa?
 
-File foto dan PDF sering kebesaran saat mau dikirim lewat chat, email, atau diunggah ke formulir. Sebaliknya, gambar kecil jadi pecah kalau diperbesar. Pixpress menyelesaikan dua hal itu tanpa membuka aplikasi lain dan tanpa mengunggah file ke internet.
+Ukuran file foto dan PDF (dalam MB) sering terlalu besar saat mau dikirim lewat chat, email, atau diunggah ke formulir. Sebaliknya, gambar beresolusi rendah jadi pecah kalau diperbesar. Pixpress menyelesaikan dua hal itu tanpa membuka aplikasi lain dan tanpa mengunggah file ke internet.
 
-- **Compress**: mengecilkan JPEG, HEIC, PNG, WebP, dan PDF. Ada tiga pilihan: Ringan (sekitar 25% lebih kecil), Seimbang (sekitar 45%), dan Maksimal (sekitar 75%).
-- **Upscale**: memperbesar gambar 2x atau 4x dengan AI (Real-ESRGAN), jadi hasilnya tetap tajam, bukan sekadar ditarik.
+- **Compress**: mengecilkan ukuran file JPEG, HEIC, PNG, WebP, dan PDF. Panjang dan lebar foto tetap sama, yang turun hanya ukuran filenya. Ada tiga pilihan: Ringan (ukuran file sekitar 25% lebih kecil), Seimbang (sekitar 45% lebih kecil), dan Maksimal (sekitar 75% lebih kecil).
+- **Upscale**: memperbesar resolusi gambar 2x atau 4x dengan AI (Real-ESRGAN). Contohnya, foto 1200 x 800 piksel jadi 2400 x 1600 piksel (2x) atau 4800 x 3200 piksel (4x), dan hasilnya tetap tajam, bukan sekadar ditarik.
 
 ## Cara pakai
 
