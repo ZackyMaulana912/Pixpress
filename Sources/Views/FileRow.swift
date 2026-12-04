@@ -23,7 +23,7 @@ struct FileRow: View {
             }
             Spacer(minLength: 0)
             trailing
-                .frame(width: 20)
+                .frame(minWidth: 20, alignment: .trailing)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
@@ -67,10 +67,19 @@ struct FileRow: View {
     @ViewBuilder
     private var trailing: some View {
         if isHovered && !job.state.isPending {
-            Button("Hapus dari daftar", systemImage: "xmark.circle.fill", action: onRemove)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                if let output = job.state.output {
+                    Button("Tampilkan di Finder", systemImage: "magnifyingglass.circle.fill") {
+                        NSWorkspace.shared.activateFileViewerSelecting([output])
+                    }
+                    .help("Tampilkan hasil di Finder")
+                }
+                Button("Hapus dari daftar", systemImage: "xmark.circle.fill", action: onRemove)
+                    .help("Hapus dari daftar")
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
         } else {
             switch job.state {
             case .waiting:
