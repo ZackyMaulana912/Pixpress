@@ -49,6 +49,6 @@ enum CompressionPreset: String, CaseIterable, Identifiable, Sendable {
     }
 
     var summary: String {
-        "Target sekitar \(Int(targetReduction * 100))% lebih kecil"
+        "Ukuran file sekitar \(Int(targetReduction * 100))% lebih kecil"
     }
 }
