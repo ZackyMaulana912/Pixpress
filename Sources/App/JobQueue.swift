@@ -21,7 +21,9 @@ final class JobQueue {
 
     @discardableResult
     func add(_ urls: [URL]) -> Bool {
-        let added = model.add(urls, preset: settings.preset, scale: settings.upscaleScale)
+        let added = model.add(
+            urls, preset: settings.preset, scale: settings.upscaleScale, outputFormat: settings.outputFormat
+        )
         if added { startWaitingJobs() }
         return added
     }
@@ -59,7 +61,7 @@ final class JobQueue {
         do {
             switch job.mode {
             case .compress:
-                return try compress(job.url, preset: job.preset, keepsMetadata: keepsMetadata)
+                return try compress(job.url, preset: job.preset, keepsMetadata: keepsMetadata, format: job.outputFormat)
             case .upscale:
                 var lastPercent = -1
                 let result = try Upscaler.upscale(job.url, scale: job.scale, keepsMetadata: keepsMetadata) { fraction in
@@ -78,11 +80,13 @@ final class JobQueue {
         }
     }
 
-    private nonisolated static func compress(_ url: URL, preset: CompressionPreset, keepsMetadata: Bool) throws -> JobState {
+    private nonisolated static func compress(
+        _ url: URL, preset: CompressionPreset, keepsMetadata: Bool, format: OutputFormat
+    ) throws -> JobState {
         let isPDF = (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)?.conforms(to: .pdf) == true
         let result = isPDF
             ? try PDFCompressor.compress(url, preset: preset, keepsMetadata: keepsMetadata)
-            : try ImageCompressor.compress(url, preset: preset, keepsMetadata: keepsMetadata)
+            : try ImageCompressor.compress(url, preset: preset, keepsMetadata: keepsMetadata, format: format)
         switch result {
         case .compressed(let output, let byteCount):
             return .compressed(output: output, byteCount: byteCount)

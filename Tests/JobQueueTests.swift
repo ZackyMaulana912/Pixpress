@@ -99,4 +99,21 @@ struct JobQueueTests {
 
         #expect(files.contents() == ["foto-pixpress-2x.jpg", "foto.jpg"])
     }
+
+    @Test func outputFormatIsTakenWhenTheFileIsDropped() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let image = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.98)
+        let settings = AppSettings(defaults: MemoryStore())
+        settings.outputFormat = .heic
+        let model = PanelModel()
+        let queue = JobQueue(model: model, settings: settings)
+
+        #expect(queue.add([image]))
+        settings.outputFormat = .jpeg
+        _ = try await waitUntilIdle(model)
+
+        #expect(model.jobs.first?.outputFormat == .heic)
+        #expect(files.contents() == ["foto-pixpress.heic", "foto.jpg"])
+    }
 }
