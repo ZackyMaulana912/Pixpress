@@ -58,3 +58,7 @@ open build.noindex/Build/Products/Release/Pixpress.app
 ## Kredit
 
 Fitur Upscale memakai model [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) karya Xintao Wang dengan lisensi BSD-3-Clause.
+
+## Lisensi
+
+Kode Pixpress memakai lisensi [MIT](LICENSE). Model Real-ESRGAN di dalamnya tetap memakai lisensi BSD-3-Clause miliknya sendiri.
