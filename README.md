@@ -34,6 +34,12 @@ Ukuran file foto dan PDF (dalam MB) sering terlalu besar saat mau dikirim lewat 
 
 Hasilnya disimpan di folder yang sama dengan nama berakhiran `-pixpress`. File asli tidak pernah diubah. Info kamera dan lokasi GPS dihapus dari hasil, kecuali kamu menyalakan opsi untuk mempertahankannya.
 
+Format hasil gambar bisa dipilih di Pengaturan, berlaku untuk Compress dan Upscale:
+
+- **Otomatis** (bawaan): JPEG dan HEIC tetap, PNG tanpa transparansi dan WebP jadi JPEG.
+- **JPEG**: bisa dibuka di mana saja. Bagian transparan jadi putih.
+- **HEIC**: ukuran file lebih kecil dari JPEG dan bagian transparan tetap, tapi belum semua perangkat Windows bisa membukanya.
+
 ## Pasang
 
 1. Unduh file zip Pixpress terbaru dari halaman [Releases](https://github.com/ZackyMaulana912/Pixpress/releases/latest).
