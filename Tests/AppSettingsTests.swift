@@ -9,6 +9,13 @@ struct AppSettingsTests {
         #expect(settings.autoCloseSeconds == 7)
         #expect(settings.preset == .balanced)
         #expect(settings.keepsMetadata == false)
+        #expect(settings.outputFormat == .automatic)
+    }
+
+    @Test func unknownOutputFormatFallsBackToAutomatic() {
+        let store = MemoryStore()
+        store.values["outputFormat"] = "gif"
+        #expect(AppSettings(defaults: store).outputFormat == .automatic)
     }
 
     @Test func autoCloseIsClampedToRange() {
@@ -27,8 +34,10 @@ struct AppSettingsTests {
         let settings = AppSettings(defaults: store)
         settings.preset = .maximum
         settings.keepsMetadata = true
+        settings.outputFormat = .heic
         let reloaded = AppSettings(defaults: store)
         #expect(reloaded.preset == .maximum)
         #expect(reloaded.keepsMetadata == true)
+        #expect(reloaded.outputFormat == .heic)
     }
 }
