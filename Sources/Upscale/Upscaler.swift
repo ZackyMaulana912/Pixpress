@@ -19,12 +19,25 @@ enum Upscaler {
         let type: UTType
         let pathExtension: String
         let isLossy: Bool
+        /// JPEG has no transparency, so any transparent pixels become white.
+        var flattensAlpha: Bool { type == .jpeg }
     }
 
-    /// JPEG, HEIC and PNG keep their format. Everything else becomes PNG,
-    /// which ImageIO can always write and which keeps transparency.
-    static func target(forSourceType identifier: String, inputExtension: String) -> Target {
-        switch identifier {
+    /// With the automatic format, JPEG, HEIC and PNG keep their format and
+    /// everything else becomes PNG, which ImageIO can always write and which
+    /// keeps transparency. A chosen format applies to every image.
+    static func target(forSourceType identifier: String, inputExtension: String, format: OutputFormat = .automatic) -> Target {
+        switch format {
+        case .automatic:
+            break
+        case .jpeg:
+            let pathExtension = identifier == UTType.jpeg.identifier ? inputExtension : "jpg"
+            return Target(type: .jpeg, pathExtension: pathExtension, isLossy: true)
+        case .heic:
+            let pathExtension = identifier == UTType.heic.identifier ? inputExtension : "heic"
+            return Target(type: .heic, pathExtension: pathExtension, isLossy: true)
+        }
+        return switch identifier {
         case UTType.jpeg.identifier: Target(type: .jpeg, pathExtension: inputExtension, isLossy: true)
         case UTType.heic.identifier: Target(type: .heic, pathExtension: inputExtension, isLossy: true)
         case UTType.png.identifier: Target(type: .png, pathExtension: inputExtension, isLossy: false)
@@ -41,6 +54,7 @@ enum Upscaler {
         _ input: URL,
         scale: UpscaleScale,
         keepsMetadata: Bool,
+        format: OutputFormat = .automatic,
         progress: (Double) -> Void = { _ in }
     ) throws -> UpscaleResult {
         let contentType = try? input.resourceValues(forKeys: [.contentTypeKey]).contentType
@@ -69,9 +83,12 @@ enum Upscaler {
 
         let model = try ModelLoader.load()
         let rgb = try TileProcessor.run(model: model, source: prepared, scale: scale.rawValue, progress: progress)
-        let result = try prepared.alpha.map { try applyAlpha($0, to: rgb) } ?? rgb
+        let target = target(forSourceType: typeIdentifier, inputExtension: input.pathExtension, format: format)
+        let withAlpha = try prepared.alpha.map { try applyAlpha($0, to: rgb) } ?? rgb
+        guard let result = target.flattensAlpha ? ImageCompressor.flattenedOnWhite(withAlpha) : withAlpha else {
+            throw CompressionError.writeFailed
+        }
 
-        let target = target(forSourceType: typeIdentifier, inputExtension: input.pathExtension)
         let temporary = try CompressionOutput.temporaryURL(nextTo: input, pathExtension: target.pathExtension)
         defer { CompressionOutput.discardTemporary(temporary) }
         guard let destination = CGImageDestinationCreateWithURL(

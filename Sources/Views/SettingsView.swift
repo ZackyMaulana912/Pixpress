@@ -72,7 +72,7 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(maxWidth: .infinity)
-            Text(settings.outputFormat.explanation + " PDF tidak berubah format.")
+            Text(settings.outputFormat.explanation + " Berlaku untuk Compress dan Upscale. PDF tidak berubah format.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

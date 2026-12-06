@@ -97,6 +97,26 @@ struct UpscalerTests {
         #expect(files.contents() == ["panorama.png"])
     }
 
+    @Test func savesInTheChosenFormat() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let photo = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.9, image: TestFiles.makeImage(width: 300, height: 200))
+        let logo = files.writeImage("logo.png", type: "public.png", image: TestFiles.makeImage(width: 100, height: 80, transparentCorner: true))
+
+        let heic = try Upscaler.upscale(photo, scale: .double, keepsMetadata: false, format: .heic)
+        #expect(heic.output.lastPathComponent == "foto-pixpress-2x.heic")
+        #expect(pixelSize(of: heic.output) == (600, 400))
+
+        let transparentHeic = try Upscaler.upscale(logo, scale: .double, keepsMetadata: false, format: .heic)
+        let kept = try #require(CGImageSourceCreateWithURL(transparentHeic.output as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        #expect(alpha(of: kept, x: 5, y: 5) < 128)
+
+        let jpeg = try Upscaler.upscale(logo, scale: .double, keepsMetadata: false, format: .jpeg)
+        #expect(jpeg.output.lastPathComponent == "logo-pixpress-2x.jpg")
+        let flattened = try #require(CGImageSourceCreateWithURL(jpeg.output as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        #expect(ImageCompressor.isOpaque(flattened))
+    }
+
     private func alpha(of image: CGImage, x: Int, y: Int) -> UInt8 {
         let context = CGContext(
             data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
