@@ -18,4 +18,12 @@ enum OutputFormat: String, CaseIterable, Identifiable, Sendable {
         case .heic: "HEIC"
         }
     }
+
+    var explanation: String {
+        switch self {
+        case .automatic: "JPEG dan HEIC tetap. PNG tanpa transparansi dan WebP jadi JPEG."
+        case .jpeg: "Semua gambar jadi JPEG, bisa dibuka di mana saja. Bagian transparan jadi putih."
+        case .heic: "Semua gambar jadi HEIC, ukuran file lebih kecil dari JPEG. Bagian transparan tetap."
+        }
+    }
 }

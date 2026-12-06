@@ -28,6 +28,7 @@ struct SettingsView: View {
             VStack(spacing: 12) {
                 launchSection
                 autoCloseSection
+                outputFormatSection
                 metadataSection
                 AboutSection()
             }
@@ -53,6 +54,28 @@ struct SettingsView: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    }
+
+    private var outputFormatSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Format hasil gambar")
+                .font(.callout.weight(.semibold))
+            Picker("Format hasil gambar", selection: $settings.outputFormat) {
+                ForEach(OutputFormat.allCases) { format in
+                    Text(format.title).tag(format)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: .infinity)
+            Text(settings.outputFormat.explanation + " PDF tidak berubah format.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
