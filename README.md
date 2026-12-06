@@ -51,8 +51,8 @@ git lfs install
 git clone https://github.com/ZackyMaulana912/Pixpress.git
 cd Pixpress
 xcodegen generate
-xcodebuild -project Pixpress.xcodeproj -scheme Pixpress -configuration Release -derivedDataPath build build
-open build/Build/Products/Release/Pixpress.app
+xcodebuild -project Pixpress.xcodeproj -scheme Pixpress -configuration Release -derivedDataPath build.noindex build
+open build.noindex/Build/Products/Release/Pixpress.app
 ```
 
 ## Kredit
