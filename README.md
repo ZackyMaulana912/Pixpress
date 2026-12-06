@@ -36,7 +36,7 @@ Hasilnya disimpan di folder yang sama dengan nama berakhiran `-pixpress`. File a
 
 ## Pasang
 
-1. Unduh `Pixpress-1.0.0.zip` dari halaman [Releases](https://github.com/ZackyMaulana912/Pixpress/releases/latest).
+1. Unduh file zip Pixpress terbaru dari halaman [Releases](https://github.com/ZackyMaulana912/Pixpress/releases/latest).
 2. Buka zip-nya, lalu pindahkan `Pixpress.app` ke folder **Applications**.
 3. Buka Pixpress. Karena app ini belum terdaftar di Apple, macOS akan menahannya saat pertama dibuka. Buka **System Settings > Privacy & Security**, gulir ke bawah, lalu klik **Open Anyway**. Ini cukup sekali saja.
 
