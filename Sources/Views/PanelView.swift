@@ -16,7 +16,7 @@ struct PanelView: View {
             } else {
                 ModeToggle(selection: $model.mode)
                 switch model.mode {
-                case .compress: PresetPicker(selection: $settings.preset)
+                case .compress: PresetPicker(selection: $settings.preset, outputFormat: settings.outputFormat)
                 case .upscale: ScalePicker(selection: $settings.upscaleScale)
                 }
                 DropZone(mode: model.mode, onDrop: onDrop)
