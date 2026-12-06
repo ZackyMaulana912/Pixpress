@@ -194,4 +194,19 @@ struct ImageCompressorTests {
         #expect(byteCount < TestFiles.byteCount(of: input))
         #expect(TestFiles.properties(of: output)[kCGImagePropertyOrientation] as? Int == 6)
     }
+
+    @Test func transparentPngBecomesHeicAndStaysTransparent() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = files.writeImage("logo.png", type: "public.png", image: TestFiles.makeImage(width: 400, height: 300, transparentCorner: true))
+        #expect(ImageCompressor.target(forSourceType: "public.png", inputExtension: "png", isOpaque: false, format: .heic)?.flattensAlpha == false)
+
+        guard case .compressed(let output, _) = try ImageCompressor.compress(input, preset: .balanced, keepsMetadata: false, format: .heic) else {
+            Issue.record("expected a compressed result")
+            return
+        }
+        #expect(output.lastPathComponent == "logo-pixpress.heic")
+        let image = try #require(CGImageSourceCreateWithURL(output as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        #expect(!ImageCompressor.isOpaque(image))
+    }
 }

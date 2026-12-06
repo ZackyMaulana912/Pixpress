@@ -17,6 +17,7 @@ enum ImageCompressor {
         let pathExtension: String
         let encoding: Encoding
         /// JPEG has no transparency, so any transparent pixels become white.
+        /// HEIC and PNG keep them.
         var flattensAlpha: Bool { type == .jpeg }
     }
 
@@ -37,7 +38,7 @@ enum ImageCompressor {
         case .jpeg:
             target(converting: identifier, to: .jpeg, inputExtension: inputExtension, newExtension: "jpg")
         case .heic:
-            nil
+            target(converting: identifier, to: .heic, inputExtension: inputExtension, newExtension: "heic")
         }
     }
 
