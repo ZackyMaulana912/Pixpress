@@ -17,13 +17,31 @@ enum ImageCompressor {
         let pathExtension: String
         let encoding: Encoding
         /// JPEG has no transparency, so any transparent pixels become white.
-        var flattensAlpha: Bool { encoding == .convert }
+        var flattensAlpha: Bool { type == .jpeg }
     }
 
     /// Steps tried between the top and bottom of a preset's quality range.
     static let qualitySteps = 12
 
-    static func target(forSourceType identifier: String, inputExtension: String, isOpaque: Bool) -> Target? {
+    /// Formats ImageIO can read that Pixpress accepts.
+    private static let readableTypes: Set<String> = [
+        UTType.jpeg.identifier, UTType.heic.identifier, UTType.png.identifier, UTType.webP.identifier,
+    ]
+
+    static func target(
+        forSourceType identifier: String, inputExtension: String, isOpaque: Bool, format: OutputFormat = .automatic
+    ) -> Target? {
+        switch format {
+        case .automatic:
+            automaticTarget(forSourceType: identifier, inputExtension: inputExtension, isOpaque: isOpaque)
+        case .jpeg:
+            target(converting: identifier, to: .jpeg, inputExtension: inputExtension, newExtension: "jpg")
+        case .heic:
+            nil
+        }
+    }
+
+    private static func automaticTarget(forSourceType identifier: String, inputExtension: String, isOpaque: Bool) -> Target? {
         switch identifier {
         case UTType.jpeg.identifier:
             Target(type: .jpeg, pathExtension: inputExtension, encoding: .searchQuality)
@@ -41,10 +59,25 @@ enum ImageCompressor {
         }
     }
 
+    /// A format the user picked. Between JPEG and HEIC the search still aims for
+    /// the preset's size; PNG and WebP shrink far more from the change alone.
+    private static func target(
+        converting identifier: String, to type: UTType, inputExtension: String, newExtension: String
+    ) -> Target? {
+        guard readableTypes.contains(identifier) else { return nil }
+        if identifier == type.identifier {
+            return Target(type: type, pathExtension: inputExtension, encoding: .searchQuality)
+        }
+        let isLossy = identifier == UTType.jpeg.identifier || identifier == UTType.heic.identifier
+        return Target(type: type, pathExtension: newExtension, encoding: isLossy ? .searchQuality : .convert)
+    }
+
     /// Synchronous and CPU heavy: call it off the main thread.
     /// When `keepsMetadata` is false, EXIF, GPS, IPTC and XMP are dropped.
     /// Orientation is always kept, otherwise rotated photos would display sideways.
-    static func compress(_ input: URL, preset: CompressionPreset, keepsMetadata: Bool) throws -> CompressionResult {
+    static func compress(
+        _ input: URL, preset: CompressionPreset, keepsMetadata: Bool, format: OutputFormat = .automatic
+    ) throws -> CompressionResult {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(input as CFURL, sourceOptions) else {
             throw CompressionError.unreadable
@@ -54,8 +87,13 @@ enum ImageCompressor {
         else { throw CompressionError.unsupportedType }
         guard CGImageSourceGetCount(source) == 1 else { throw CompressionError.multipleImages }
         guard let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw CompressionError.unreadable }
+        // Scanning every pixel is only worth it when the answer changes the format.
+        let checksOpacity = format == .automatic && typeIdentifier == UTType.png.identifier
         guard let target = target(
-            forSourceType: typeIdentifier, inputExtension: input.pathExtension, isOpaque: isOpaque(decoded)
+            forSourceType: typeIdentifier,
+            inputExtension: input.pathExtension,
+            isOpaque: checksOpacity && isOpaque(decoded),
+            format: format
         ) else { throw CompressionError.unsupportedType }
         guard let image = target.flattensAlpha ? flattenedOnWhite(decoded) : decoded else {
             throw CompressionError.unreadable

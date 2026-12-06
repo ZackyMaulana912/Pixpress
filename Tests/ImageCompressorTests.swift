@@ -169,4 +169,29 @@ struct ImageCompressorTests {
         #expect(target?.encoding == .lossless)
         #expect(ImageCompressor.target(forSourceType: "public.png", inputExtension: "png", isOpaque: true)?.type == .jpeg)
     }
+
+    @Test func choosingJpegConvertsEveryImageType() {
+        let heic = ImageCompressor.target(forSourceType: "public.heic", inputExtension: "HEIC", isOpaque: true, format: .jpeg)
+        #expect(heic == ImageCompressor.Target(type: .jpeg, pathExtension: "jpg", encoding: .searchQuality))
+        let png = ImageCompressor.target(forSourceType: "public.png", inputExtension: "png", isOpaque: false, format: .jpeg)
+        #expect(png == ImageCompressor.Target(type: .jpeg, pathExtension: "jpg", encoding: .convert))
+        #expect(png?.flattensAlpha == true)
+        let jpeg = ImageCompressor.target(forSourceType: "public.jpeg", inputExtension: "jpeg", isOpaque: true, format: .jpeg)
+        #expect(jpeg?.pathExtension == "jpeg")
+        #expect(ImageCompressor.target(forSourceType: "com.compuserve.gif", inputExtension: "gif", isOpaque: true, format: .jpeg) == nil)
+    }
+
+    @Test func heicBecomesASmallerJpegWhenChosen() throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = files.writeImage("foto.heic", type: "public.heic", quality: 0.98, metadata: TestFiles.sampleMetadata())
+
+        guard case .compressed(let output, let byteCount) = try ImageCompressor.compress(input, preset: .balanced, keepsMetadata: false, format: .jpeg) else {
+            Issue.record("expected a compressed result")
+            return
+        }
+        #expect(output.lastPathComponent == "foto-pixpress.jpg")
+        #expect(byteCount < TestFiles.byteCount(of: input))
+        #expect(TestFiles.properties(of: output)[kCGImagePropertyOrientation] as? Int == 6)
+    }
 }
