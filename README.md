@@ -32,6 +32,8 @@ Ukuran file foto dan PDF (dalam MB) sering terlalu besar saat mau dikirim lewat 
 2. Pilih **Compress** atau **Upscale**.
 3. Tarik file ke panel.
 
+Bisa juga tanpa membuka panel: klik kanan file di Finder, lalu pilih **Services > Compress dengan Pixpress** atau **Services > Upscale dengan Pixpress**. Bisa untuk beberapa file sekaligus. Kalau menunya belum muncul, nyalakan di **System Settings > Keyboard > Keyboard Shortcuts > Services > Files and Folders**.
+
 Hasilnya disimpan di folder yang sama dengan nama berakhiran `-pixpress`. File asli tidak pernah diubah. Info kamera dan lokasi GPS dihapus dari hasil, kecuali kamu menyalakan opsi untuk mempertahankannya.
 
 Format hasil gambar bisa dipilih di Pengaturan, berlaku untuk Compress dan Upscale:
