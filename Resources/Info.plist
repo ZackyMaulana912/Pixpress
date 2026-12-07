@@ -46,6 +46,23 @@
 				<string>com.adobe.pdf</string>
 			</array>
 		</dict>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Upscale dengan Pixpress</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>upscaleFiles</string>
+			<key>NSPortName</key>
+			<string>Pixpress</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.image</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

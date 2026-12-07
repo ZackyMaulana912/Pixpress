@@ -1,7 +1,7 @@
 import AppKit
 
-/// Receives the "Compress dengan Pixpress" item from Finder's Services menu.
-/// The selector name must match NSMessage in Info.plist.
+/// Receives the "Compress dengan Pixpress" and "Upscale dengan Pixpress" items
+/// from Finder's Services menu. Selector names must match NSMessage in Info.plist.
 @MainActor
 final class ServiceProvider: NSObject {
     private let onFiles: ([URL], ProcessingMode) -> Void
@@ -14,6 +14,12 @@ final class ServiceProvider: NSObject {
         _ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>
     ) {
         handle(pasteboard, mode: .compress, error: error)
+    }
+
+    @objc func upscaleFiles(
+        _ pasteboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        handle(pasteboard, mode: .upscale, error: error)
     }
 
     private func handle(

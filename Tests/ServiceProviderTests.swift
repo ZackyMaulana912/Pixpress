@@ -27,6 +27,21 @@ struct ServiceProviderTests {
         #expect(received.first?.1 == .compress)
     }
 
+    @Test func upscaleServiceHandsFilesOver() {
+        var received: [([URL], ProcessingMode)] = []
+        let provider = ServiceProvider { received.append(($0, $1)) }
+        let photos = [URL(fileURLWithPath: "/tmp/kecil.png"), URL(fileURLWithPath: "/tmp/pantai.jpg")]
+        let board = pasteboard(with: photos)
+        defer { board.releaseGlobally() }
+        var error: NSString?
+
+        provider.upscaleFiles(board, userData: nil, error: &error)
+
+        #expect(error == nil)
+        #expect(received.first?.0 == photos)
+        #expect(received.first?.1 == .upscale)
+    }
+
     @Test func reportsAnErrorWhenNoFilesArrive() {
         var calls = 0
         let provider = ServiceProvider { _, _ in calls += 1 }

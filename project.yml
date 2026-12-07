@@ -40,6 +40,13 @@ targets:
             NSSendFileTypes:
               - public.image
               - com.adobe.pdf
+          - NSMenuItem:
+              default: Upscale dengan Pixpress
+            NSMessage: upscaleFiles
+            NSPortName: Pixpress
+            NSRequiredContext: {}
+            NSSendFileTypes:
+              - public.image
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zackymaulana.pixpress
