@@ -30,6 +30,16 @@ targets:
         LSUIElement: true
         LSMinimumSystemVersion: "26.0"
         NSHumanReadableCopyright: "Zacky Maulana"
+        # Finder's right-click Services menu. NSMessage names a method on ServiceProvider.
+        NSServices:
+          - NSMenuItem:
+              default: Compress dengan Pixpress
+            NSMessage: compressFiles
+            NSPortName: Pixpress
+            NSRequiredContext: {}
+            NSSendFileTypes:
+              - public.image
+              - com.adobe.pdf
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.zackymaulana.pixpress
