@@ -49,6 +49,17 @@ final class PanelController {
         outsideClickMonitor.start()
     }
 
+    /// Opens the panel, if needed, and starts the files in the given mode.
+    /// Used for files that arrive from outside the panel, such as Finder services.
+    func open(_ urls: [URL], mode: ProcessingMode, below anchor: NSRect) {
+        model.mode = mode
+        if !panel.isVisible {
+            show(below: anchor)
+        }
+        queue.add(urls)
+        autoCloseTimer.reset()
+    }
+
     func close() {
         outsideClickMonitor.stop()
         autoCloseTimer.stop()
