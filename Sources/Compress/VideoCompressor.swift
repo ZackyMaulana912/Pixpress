@@ -18,12 +18,15 @@ enum VideoCompressor {
             throw CompressionError.unreadable
         }
 
+        let audioTrack = try? await asset.loadTracks(withMediaType: .audio).first
+        let audio = try await audioPlan(for: audioTrack)
+
         let width = Int(naturalSize.width.rounded())
         let height = Int(naturalSize.height.rounded())
         let bitrate = VideoBitrate.target(
             originalBytes: CompressionOutput.byteCount(of: input) ?? 0,
             seconds: duration.seconds,
-            audioBitsPerSecond: 0,
+            audioBitsPerSecond: audio?.bitsPerSecond ?? 0,
             width: width,
             height: height,
             frameRate: Double(frameRate),
@@ -55,11 +58,28 @@ enum VideoCompressor {
         // The providers and receivers add their output and input themselves.
         let videoProvider = reader.outputProvider(for: videoOutput)
         let videoReceiver = writer.inputReceiver(for: videoInput)
+        var audioProvider: SampleTransfer.Provider?
+        var audioReceiver: SampleTransfer.Receiver?
+        if let audioTrack, let audio {
+            let audioOutput = AVAssetReaderTrackOutput(track: audioTrack, outputSettings: audio.readerSettings)
+            audioOutput.alwaysCopiesSampleData = false
+            let audioInput = AVAssetWriterInput(
+                mediaType: .audio, outputSettings: audio.writerSettings, sourceFormatHint: audio.formatHint
+            )
+            audioInput.expectsMediaDataInRealTime = false
+            audioProvider = reader.outputProvider(for: audioOutput)
+            audioReceiver = writer.inputReceiver(for: audioInput)
+        }
         do {
             try reader.start()
             try writer.start()
             writer.startSession(atSourceTime: .zero)
-            try await SampleTransfer.copy(from: videoProvider, to: videoReceiver)
+            // Both run at once, since the writer interleaves the tracks and
+            // waits for whichever one falls behind.
+            async let video: Void = SampleTransfer.copy(from: videoProvider, to: videoReceiver)
+            async let sound: Void = SampleTransfer.copyIfPresent(from: audioProvider, to: audioReceiver)
+            try await video
+            try await sound
         } catch {
             reader.cancelReading()
             writer.cancelWriting()
@@ -68,5 +88,15 @@ enum VideoCompressor {
         await writer.finishWriting()
         guard writer.status == .completed else { throw CompressionError.writeFailed }
         return try CompressionOutput.finish(temporary: temporary, input: input, pathExtension: pathExtension)
+    }
+
+    /// A video with sound that cannot be read fails, rather than quietly losing its sound.
+    private static func audioPlan(for track: AVAssetTrack?) async throws -> VideoAudio? {
+        guard let track else { return nil }
+        do {
+            return try await VideoAudio.plan(for: track)
+        } catch {
+            throw CompressionError.unreadable
+        }
     }
 }

@@ -68,3 +68,64 @@ struct VideoCompressorTests {
         #expect(files.contents() == ["rusak.mov"])
     }
 }
+
+struct VideoSoundTests {
+    @Test func aacSoundIsCopiedAsItIs() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideoWithSound("klip.mov", sound: .aac(bitrate: 96_000))
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let output = try #require(result.output)
+        let sound = try #require(try await TestFiles.soundInfo(of: output))
+        let original = try #require(try await TestFiles.soundInfo(of: input))
+        #expect(sound.format == kAudioFormatMPEG4AAC)
+        #expect(sound.bitsPerSecond == original.bitsPerSecond)
+        #expect(abs(sound.seconds - 2) < 0.1)
+    }
+
+    @Test func otherSoundBecomesAac() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideoWithSound("klip.mov", sound: .pcm)
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let output = try #require(result.output)
+        let sound = try #require(try await TestFiles.soundInfo(of: output))
+        #expect(sound.format == kAudioFormatMPEG4AAC)
+        #expect(sound.channels == 2)
+        #expect(abs(sound.seconds - 2) < 0.1)
+    }
+
+    @Test func monoSoundStaysMono() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideoWithSound("klip.mov", sound: .pcm, channels: 1)
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let output = try #require(result.output)
+        let sound = try #require(try await TestFiles.soundInfo(of: output))
+        #expect(sound.channels == 1)
+    }
+
+    @Test func soundOnlyMovieFailsWithAClearMessage() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideoWithSound("suara.mov", sound: .aac(bitrate: 96_000), withPicture: false)
+
+        await #expect(throws: CompressionError.noVideoTrack) {
+            try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+        }
+        #expect(files.contents() == ["suara.mov"])
+    }
+}
+
+private extension CompressionResult {
+    var output: URL? {
+        if case .compressed(let output, _) = self { return output }
+        return nil
+    }
+}

@@ -17,4 +17,9 @@ enum SampleTransfer {
         }
         receiver.finish()
     }
+
+    static func copyIfPresent(from provider: sending Provider?, to receiver: sending Receiver?) async throws {
+        guard let provider, let receiver else { return }
+        try await copy(from: provider, to: receiver)
+    }
 }
