@@ -112,10 +112,17 @@ struct FileRow: View {
     }
 
     private var processingText: String {
-        guard job.mode == .upscale else { return "\(originalSize) · Memproses..." }
-        guard let progress = job.progress else { return "Menyiapkan model..." }
-        if progress >= 1 { return "Menyimpan hasil..." }
-        return "Memperbesar \(job.scale.title) · \(Int(progress * 100))%"
+        switch job.mode {
+        case .upscale:
+            guard let progress = job.progress else { return "Menyiapkan model..." }
+            if progress >= 1 { return "Menyimpan hasil..." }
+            return "Memperbesar \(job.scale.title) · \(Int(progress * 100))%"
+        case .compress:
+            // Only videos report progress; photos and PDFs finish quickly.
+            guard let progress = job.progress else { return "\(originalSize) · Memproses..." }
+            if progress >= 1 { return "\(originalSize) · Menyimpan hasil..." }
+            return "\(originalSize) · Memproses \(Int(progress * 100))%"
+        }
     }
 
     private var originalSize: String {
