@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import Synchronization
 import Testing
 @testable import Pixpress
 
@@ -133,6 +134,24 @@ struct VideoCompressorTests {
         let kept = try await TestFiles.metadataKeys(of: output)
         #expect(kept.contains(.commonKeyLocation))
         #expect(kept.contains(.commonKeyCreationDate))
+    }
+
+    @Test func reportsProgressInWholePercents() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo("klip.mov")
+        let reports = Mutex<[Double]>([])
+
+        _ = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false) { fraction in
+            reports.withLock { $0.append(fraction) }
+        }
+
+        let values = reports.withLock { $0 }
+        #expect(values.count > 10)
+        #expect(values == values.sorted())
+        #expect(Set(values).count == values.count)
+        #expect(values.allSatisfy { abs(($0 * 100).rounded() - $0 * 100) < 1e-9 })
+        #expect((values.last ?? 0) >= 0.95)
     }
 
     @Test func brokenVideoFailsWithAClearMessage() async throws {

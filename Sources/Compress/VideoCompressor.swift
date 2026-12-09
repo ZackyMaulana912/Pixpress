@@ -5,7 +5,13 @@ import AVFoundation
 enum VideoCompressor {
     static let pathExtension = "mp4"
 
-    static func compress(_ input: URL, preset: CompressionPreset, keepsMetadata: Bool) async throws -> CompressionResult {
+    /// `progress` goes from 0 to 1 as the picture is encoded, in whole percents.
+    static func compress(
+        _ input: URL,
+        preset: CompressionPreset,
+        keepsMetadata: Bool,
+        progress: @escaping @Sendable (Double) -> Void = { _ in }
+    ) async throws -> CompressionResult {
         let asset = AVURLAsset(url: input)
         guard let (duration, isProtected) = try? await asset.load(.duration, .hasProtectedContent) else {
             throw CompressionError.unreadable
@@ -86,7 +92,15 @@ enum VideoCompressor {
             writer.startSession(atSourceTime: .zero)
             // Both run at once, since the writer interleaves the tracks and
             // waits for whichever one falls behind.
-            async let video: Void = SampleTransfer.copy(from: videoProvider, to: videoReceiver)
+            let seconds = duration.seconds
+            var lastPercent = -1
+            async let video: Void = SampleTransfer.copy(from: videoProvider, to: videoReceiver) { time in
+                guard seconds > 0 else { return }
+                let percent = min(Int(time.seconds / seconds * 100), 100)
+                guard percent > lastPercent else { return }
+                lastPercent = percent
+                progress(Double(percent) / 100)
+            }
             async let sound: Void = SampleTransfer.copyIfPresent(from: audioProvider, to: audioReceiver)
             try await video
             try await sound
