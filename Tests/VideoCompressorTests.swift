@@ -70,6 +70,45 @@ struct VideoCompressorTests {
         #expect(info.width == 640 && info.height == 360)
     }
 
+    @Test func hdrVideoStaysHdr() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo(
+            "hdr.mov", bitrate: 6_000_000, codec: .hevc,
+            colorProperties: [
+                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_2020,
+                AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_2100_HLG,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_2020,
+            ],
+            tenBit: true
+        )
+        #expect(try await TestFiles.videoInfo(of: input).isHDR)
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let info = try await TestFiles.videoInfo(of: try #require(result.output))
+        #expect(info.isHDR)
+        #expect(info.bitsPerComponent == 10)
+        #expect(info.colorPrimaries == AVVideoColorPrimaries_ITU_R_2020)
+        #expect(info.transferFunction == AVVideoTransferFunction_ITU_R_2100_HLG)
+    }
+
+    @Test func sdrColorsKeepTheirLabel() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo("sdr.mov", colorProperties: [
+            AVVideoColorPrimariesKey: AVVideoColorPrimaries_P3_D65,
+            AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+            AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+        ])
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let info = try await TestFiles.videoInfo(of: try #require(result.output))
+        #expect(!info.isHDR)
+        #expect(info.colorPrimaries == AVVideoColorPrimaries_P3_D65)
+    }
+
     @Test func brokenVideoFailsWithAClearMessage() async throws {
         let files = try TestFiles()
         defer { files.remove() }

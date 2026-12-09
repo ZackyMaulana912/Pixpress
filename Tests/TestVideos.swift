@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreGraphics
 import CoreVideo
+import VideoToolbox
 
 /// Short throwaway videos for tests: a moving gradient with fine noise, so the
 /// encoder has real detail to spend bits on, like footage from a phone.
@@ -14,16 +15,20 @@ extension TestFiles {
         bitrate: Int = 8_000_000,
         codec: AVVideoCodecType = .h264,
         fileType: AVFileType = .mov,
-        transform: CGAffineTransform = .identity
+        transform: CGAffineTransform = .identity,
+        colorProperties: [String: String]? = nil,
+        tenBit: Bool = false
     ) async throws -> URL {
         let url = url(name)
         let writer = try AVAssetWriter(outputURL: url, fileType: fileType)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+        var settings: [String: Any] = [
             AVVideoCodecKey: codec,
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitrate],
-        ])
+        ]
+        settings[AVVideoColorPropertiesKey] = colorProperties
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         input.expectsMediaDataInRealTime = false
         input.transform = transform
         let receiver = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: nil)
@@ -32,7 +37,10 @@ extension TestFiles {
 
         let frameCount = Int(seconds * Double(frameRate))
         for frame in 0..<frameCount {
-            let buffer = Self.makeFrame(width: width, height: height, shift: Double(frame) / Double(frameCount))
+            let buffer = Self.makeFrame(
+                width: width, height: height, shift: Double(frame) / Double(frameCount),
+                tenBitColors: tenBit ? colorProperties ?? [:] : nil
+            )
             try await receiver.append(CVReadOnlyPixelBuffer(unsafeBuffer: buffer), with: CMTime(value: CMTimeValue(frame), timescale: frameRate))
         }
         receiver.finish()
@@ -41,7 +49,7 @@ extension TestFiles {
         return url
     }
 
-    private static func makeFrame(width: Int, height: Int, shift: Double) -> CVPixelBuffer {
+    private static func makeFrame(width: Int, height: Int, shift: Double, tenBitColors: [String: String]?) -> CVPixelBuffer {
         var created: CVPixelBuffer?
         let attributes = [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary
         CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, attributes, &created)
@@ -78,6 +86,32 @@ extension TestFiles {
                 width: 2, height: 2
             ))
         }
+        return tenBitColors.map { tenBitCopy(of: buffer, colorProperties: $0) } ?? buffer
+    }
+
+    /// 10-bit frames tagged with the given colors, as an HDR camera delivers them.
+    private static func tenBitCopy(of source: CVPixelBuffer, colorProperties: [String: String]) -> CVPixelBuffer {
+        var created: CVPixelBuffer?
+        CVPixelBufferCreate(
+            nil, CVPixelBufferGetWidth(source), CVPixelBufferGetHeight(source),
+            kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
+            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &created
+        )
+        let buffer = created!
+        let attachments: [(String, CFString)] = [
+            (AVVideoColorPrimariesKey, kCVImageBufferColorPrimariesKey),
+            (AVVideoTransferFunctionKey, kCVImageBufferTransferFunctionKey),
+            (AVVideoYCbCrMatrixKey, kCVImageBufferYCbCrMatrixKey),
+        ]
+        for (setting, key) in attachments {
+            if let value = colorProperties[setting] {
+                CVBufferSetAttachment(buffer, key, value as CFString, .shouldPropagate)
+            }
+        }
+        var transfer: VTPixelTransferSession?
+        VTPixelTransferSessionCreate(allocator: nil, pixelTransferSessionOut: &transfer)
+        VTPixelTransferSessionTransferImage(transfer!, from: source, to: buffer)
+        VTPixelTransferSessionInvalidate(transfer!)
         return buffer
     }
 
@@ -87,19 +121,34 @@ extension TestFiles {
         let height: Int
         let seconds: Double
         let transform: CGAffineTransform
+        let isHDR: Bool
+        let colorPrimaries: String?
+        let transferFunction: String?
+        let bitsPerComponent: Int?
     }
 
     static func videoInfo(of url: URL) async throws -> VideoInfo {
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         let track = try await asset.loadTracks(withMediaType: .video).first!
-        let (size, formats, transform) = try await track.load(.naturalSize, .formatDescriptions, .preferredTransform)
+        let (size, formats, transform, characteristics) = try await track.load(
+            .naturalSize, .formatDescriptions, .preferredTransform, .mediaCharacteristics
+        )
+        func colorValue(_ key: CFString) -> String? {
+            formats.first.flatMap { CMFormatDescriptionGetExtension($0, extensionKey: key) as? String }
+        }
         return VideoInfo(
             codec: formats.first.map(CMFormatDescriptionGetMediaSubType),
             width: Int(size.width),
             height: Int(size.height),
             seconds: duration.seconds,
-            transform: transform
+            transform: transform,
+            isHDR: characteristics.contains(.containsHDRVideo),
+            colorPrimaries: colorValue(kCMFormatDescriptionExtension_ColorPrimaries),
+            transferFunction: colorValue(kCMFormatDescriptionExtension_TransferFunction),
+            bitsPerComponent: formats.first.flatMap {
+                CMFormatDescriptionGetExtension($0, extensionKey: kCMFormatDescriptionExtension_BitsPerComponent) as? Int
+            }
         )
     }
 }

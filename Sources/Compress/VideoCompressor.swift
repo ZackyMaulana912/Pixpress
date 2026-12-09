@@ -14,12 +14,13 @@ enum VideoCompressor {
         guard let videoTrack = try? await asset.loadTracks(withMediaType: .video).first else {
             throw CompressionError.noVideoTrack
         }
-        guard let (naturalSize, frameRate, transform) = try? await videoTrack.load(
-            .naturalSize, .nominalFrameRate, .preferredTransform
+        guard let (naturalSize, frameRate, transform, formats) = try? await videoTrack.load(
+            .naturalSize, .nominalFrameRate, .preferredTransform, .formatDescriptions
         ) else {
             throw CompressionError.unreadable
         }
 
+        let color = VideoColor(format: formats.first)
         let audioTrack = try? await asset.loadTracks(withMediaType: .audio).first
         let audio = try await audioPlan(for: audioTrack)
 
@@ -40,7 +41,7 @@ enum VideoCompressor {
 
         guard let reader = try? AVAssetReader(asset: asset) else { throw CompressionError.unreadable }
         let videoOutput = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+            kCVPixelBufferPixelFormatTypeKey as String: color.pixelFormat,
         ])
         videoOutput.alwaysCopiesSampleData = false
 
