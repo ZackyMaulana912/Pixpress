@@ -40,6 +40,7 @@ targets:
             NSSendFileTypes:
               - public.image
               - com.adobe.pdf
+              - public.movie
           - NSMenuItem:
               default: Upscale dengan Pixpress
             NSMessage: upscaleFiles
