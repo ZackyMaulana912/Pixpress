@@ -13,7 +13,8 @@ extension TestFiles {
         frameRate: Int32 = 30,
         bitrate: Int = 8_000_000,
         codec: AVVideoCodecType = .h264,
-        fileType: AVFileType = .mov
+        fileType: AVFileType = .mov,
+        transform: CGAffineTransform = .identity
     ) async throws -> URL {
         let url = url(name)
         let writer = try AVAssetWriter(outputURL: url, fileType: fileType)
@@ -24,6 +25,7 @@ extension TestFiles {
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitrate],
         ])
         input.expectsMediaDataInRealTime = false
+        input.transform = transform
         let receiver = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: nil)
         try writer.start()
         writer.startSession(atSourceTime: .zero)
@@ -84,18 +86,20 @@ extension TestFiles {
         let width: Int
         let height: Int
         let seconds: Double
+        let transform: CGAffineTransform
     }
 
     static func videoInfo(of url: URL) async throws -> VideoInfo {
         let asset = AVURLAsset(url: url)
         let duration = try await asset.load(.duration)
         let track = try await asset.loadTracks(withMediaType: .video).first!
-        let (size, formats) = try await track.load(.naturalSize, .formatDescriptions)
+        let (size, formats, transform) = try await track.load(.naturalSize, .formatDescriptions, .preferredTransform)
         return VideoInfo(
             codec: formats.first.map(CMFormatDescriptionGetMediaSubType),
             width: Int(size.width),
             height: Int(size.height),
-            seconds: duration.seconds
+            seconds: duration.seconds,
+            transform: transform
         )
     }
 }

@@ -14,7 +14,9 @@ enum VideoCompressor {
         guard let videoTrack = try? await asset.loadTracks(withMediaType: .video).first else {
             throw CompressionError.noVideoTrack
         }
-        guard let (naturalSize, frameRate) = try? await videoTrack.load(.naturalSize, .nominalFrameRate) else {
+        guard let (naturalSize, frameRate, transform) = try? await videoTrack.load(
+            .naturalSize, .nominalFrameRate, .preferredTransform
+        ) else {
             throw CompressionError.unreadable
         }
 
@@ -54,6 +56,8 @@ enum VideoCompressor {
             ],
         ])
         videoInput.expectsMediaDataInRealTime = false
+        // Phones store portrait video as landscape frames plus a rotation.
+        videoInput.transform = transform
 
         // The providers and receivers add their output and input themselves.
         let videoProvider = reader.outputProvider(for: videoOutput)

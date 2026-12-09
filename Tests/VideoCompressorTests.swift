@@ -56,6 +56,20 @@ struct VideoCompressorTests {
         #expect(files.contents() == ["kecil.mp4"])
     }
 
+    @Test func portraitVideoStaysPortrait() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let portrait = CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 360, ty: 0)
+        let input = try await files.writeVideo("potret.mov", transform: portrait)
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let output = try #require(result.output)
+        let info = try await TestFiles.videoInfo(of: output)
+        #expect(info.transform == portrait)
+        #expect(info.width == 640 && info.height == 360)
+    }
+
     @Test func brokenVideoFailsWithAClearMessage() async throws {
         let files = try TestFiles()
         defer { files.remove() }
