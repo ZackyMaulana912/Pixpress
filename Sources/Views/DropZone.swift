@@ -50,7 +50,7 @@ struct DropZone: View {
 
     private var hint: String {
         switch mode {
-        case .compress: "JPEG, HEIC, PNG, WebP, PDF"
+        case .compress: "JPEG, HEIC, PNG, WebP, PDF, MOV, MP4"
         case .upscale: "JPEG, HEIC, PNG, WebP"
         }
     }
