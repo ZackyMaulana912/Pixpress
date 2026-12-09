@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 
 struct FileJob: Identifiable, Hashable, Sendable {
     let id = UUID()
@@ -9,6 +10,7 @@ struct FileJob: Identifiable, Hashable, Sendable {
     let scale: UpscaleScale
     let outputFormat: OutputFormat
     let byteCount: Int64?
+    let isVideo: Bool
     var state: JobState = .waiting
     /// From 0 to 1 while processing, for jobs that can report it.
     var progress: Double?
@@ -27,7 +29,8 @@ struct FileJob: Identifiable, Hashable, Sendable {
         self.preset = preset
         self.scale = scale
         self.outputFormat = outputFormat
-        let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey])
         self.byteCount = values?.fileSize.map(Int64.init)
+        self.isVideo = values?.contentType?.conforms(to: .movie) == true
     }
 }

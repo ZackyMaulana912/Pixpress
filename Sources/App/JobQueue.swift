@@ -1,18 +1,22 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// Runs waiting jobs in the background, at most `maxConcurrent` at a time and
-/// only one upscale, since upscaling uses a lot of memory and the Neural Engine.
-/// Each job reports its own outcome, so one failure never stops the others.
+/// Runs waiting jobs in the background, at most `maxConcurrent` at a time.
+/// Only one upscale runs at once, since upscaling uses a lot of memory and the
+/// Neural Engine, and only one video, since every video shares the same
+/// hardware encoder. Each job reports its own outcome, so one failure never
+/// stops the others.
 @MainActor
 final class JobQueue {
     static let maxConcurrent = 2
     static let maxConcurrentUpscales = 1
+    static let maxConcurrentVideos = 1
 
     private let model: PanelModel
     private let settings: AppSettings
     private var runningCount = 0
     private var runningUpscales = 0
+    private var runningVideos = 0
 
     init(model: PanelModel, settings: AppSettings) {
         self.model = model
@@ -29,7 +33,14 @@ final class JobQueue {
     }
 
     private func canStart(_ job: FileJob) -> Bool {
-        job.state == .waiting && (job.mode == .compress || runningUpscales < Self.maxConcurrentUpscales)
+        guard job.state == .waiting else { return false }
+        if job.mode == .upscale { return runningUpscales < Self.maxConcurrentUpscales }
+        if job.isVideo { return runningVideos < Self.maxConcurrentVideos }
+        return true
+    }
+
+    private static func isVideoCompress(_ job: FileJob) -> Bool {
+        job.mode == .compress && job.isVideo
     }
 
     private func startWaitingJobs() {
@@ -37,6 +48,7 @@ final class JobQueue {
             model.update(job.id, to: .processing)
             runningCount += 1
             if job.mode == .upscale { runningUpscales += 1 }
+            if Self.isVideoCompress(job) { runningVideos += 1 }
 
             let keepsMetadata = settings.keepsMetadata
             let report: @Sendable (Double) -> Void = { [model] progress in
@@ -47,6 +59,7 @@ final class JobQueue {
                 model.update(job.id, to: state)
                 runningCount -= 1
                 if job.mode == .upscale { runningUpscales -= 1 }
+                if Self.isVideoCompress(job) { runningVideos -= 1 }
                 startWaitingJobs()
             }
         }
@@ -60,6 +73,11 @@ final class JobQueue {
     ) async -> JobState {
         do {
             switch job.mode {
+            case .compress where job.isVideo:
+                let result = try await VideoCompressor.compress(
+                    job.url, preset: job.preset, keepsMetadata: keepsMetadata, progress: report
+                )
+                return state(for: result)
             case .compress:
                 return try compress(job.url, preset: job.preset, keepsMetadata: keepsMetadata, format: job.outputFormat)
             case .upscale:
@@ -89,6 +107,10 @@ final class JobQueue {
         let result = isPDF
             ? try PDFCompressor.compress(url, preset: preset, keepsMetadata: keepsMetadata)
             : try ImageCompressor.compress(url, preset: preset, keepsMetadata: keepsMetadata, format: format)
+        return state(for: result)
+    }
+
+    private nonisolated static func state(for result: CompressionResult) -> JobState {
         switch result {
         case .compressed(let output, let byteCount):
             return .compressed(output: output, byteCount: byteCount)

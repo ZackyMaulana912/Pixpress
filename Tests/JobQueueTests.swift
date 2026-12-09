@@ -4,11 +4,11 @@ import Testing
 
 @MainActor
 struct JobQueueTests {
-    private func waitUntilIdle(_ model: PanelModel) async throws -> Int {
+    private func waitUntilIdle(_ model: PanelModel, counting counted: (FileJob) -> Bool = { _ in true }) async throws -> Int {
         var peak = 0
         let deadline = ContinuousClock.now + .seconds(60)
         while model.isProcessing, ContinuousClock.now < deadline {
-            peak = max(peak, model.jobs.filter { $0.state == .processing }.count)
+            peak = max(peak, model.jobs.filter { $0.state == .processing && counted($0) }.count)
             try await Task.sleep(for: .milliseconds(2))
         }
         return peak
@@ -115,5 +115,45 @@ struct JobQueueTests {
 
         #expect(model.jobs.first?.outputFormat == .heic)
         #expect(files.contents() == ["foto-pixpress.heic", "foto.jpg"])
+    }
+
+    @Test func videosAreCompressedOneAtATimeAlongsidePhotos() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        var videos: [URL] = []
+        for index in 0..<2 {
+            videos.append(try await files.writeVideo("klip\(index).mov"))
+        }
+        let images = (0..<2).map {
+            files.writeImage("foto\($0).jpg", type: "public.jpeg", quality: 0.98)
+        }
+        let model = PanelModel()
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+
+        #expect(queue.add(videos + images))
+        let peakVideos = try await waitUntilIdle(model, counting: \.isVideo)
+
+        #expect(peakVideos == JobQueue.maxConcurrentVideos)
+        #expect(model.jobs.filter(\.isVideo).count == 2)
+        #expect(model.jobs.allSatisfy { $0.state.output != nil })
+        #expect(files.contents() == [
+            "foto0-pixpress.jpg", "foto0.jpg", "foto1-pixpress.jpg", "foto1.jpg",
+            "klip0-pixpress.mp4", "klip0.mov", "klip1-pixpress.mp4", "klip1.mov",
+        ])
+    }
+
+    @Test func videoIsRejectedInUpscaleMode() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let video = try await files.writeVideo("klip.mov")
+        let model = PanelModel()
+        model.mode = .upscale
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+
+        queue.add([video])
+        _ = try await waitUntilIdle(model)
+
+        #expect(model.jobs.first?.state == .failed(message: "Upscale hanya untuk gambar"))
+        #expect(files.contents() == ["klip.mov"])
     }
 }
