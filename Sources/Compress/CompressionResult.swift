@@ -10,6 +10,8 @@ enum CompressionError: LocalizedError, Equatable {
     case unreadable
     case multipleImages
     case protectedPDF
+    case protectedVideo
+    case noVideoTrack
     case writeFailed
 
     var errorDescription: String? {
@@ -18,6 +20,8 @@ enum CompressionError: LocalizedError, Equatable {
         case .unreadable: "File tidak bisa dibaca"
         case .multipleImages: "Gambar animasi atau berisi banyak gambar belum didukung"
         case .protectedPDF: "PDF berpassword belum didukung"
+        case .protectedVideo: "Video yang dilindungi DRM tidak bisa diproses"
+        case .noVideoTrack: "File ini tidak berisi gambar video"
         case .writeFailed: "Gagal menyimpan hasil"
         }
     }
