@@ -17,10 +17,12 @@ extension TestFiles {
         fileType: AVFileType = .mov,
         transform: CGAffineTransform = .identity,
         colorProperties: [String: String]? = nil,
-        tenBit: Bool = false
+        tenBit: Bool = false,
+        metadata: [AVMetadataItem] = []
     ) async throws -> URL {
         let url = url(name)
         let writer = try AVAssetWriter(outputURL: url, fileType: fileType)
+        writer.metadata = metadata
         var settings: [String: Any] = [
             AVVideoCodecKey: codec,
             AVVideoWidthKey: width,
@@ -113,6 +115,29 @@ extension TestFiles {
         VTPixelTransferSessionTransferImage(transfer!, from: source, to: buffer)
         VTPixelTransferSessionInvalidate(transfer!)
         return buffer
+    }
+
+    /// What an iPhone writes into a video: where it was taken and on what.
+    static func sampleVideoMetadata() -> [AVMetadataItem] {
+        func item(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.identifier = identifier
+            item.value = value as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            return item
+        }
+        return [
+            item(.quickTimeMetadataLocationISO6709, "-06.2000+106.8000/"),
+            item(.quickTimeMetadataCreationDate, "2026-12-09T10:00:00+0700"),
+            item(.quickTimeMetadataModel, "TestCam"),
+        ]
+    }
+
+    /// By meaning rather than by format, since .mp4 stores location and date
+    /// in its own way.
+    static func metadataKeys(of url: URL) async throws -> Set<AVMetadataKey> {
+        let items = try await AVURLAsset(url: url).load(.metadata)
+        return Set(items.compactMap(\.commonKey))
     }
 
     struct VideoInfo {

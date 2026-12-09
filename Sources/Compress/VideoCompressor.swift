@@ -47,6 +47,11 @@ enum VideoCompressor {
 
         let writer = try AVAssetWriter(outputURL: temporary, fileType: .mp4)
         writer.shouldOptimizeForNetworkUse = true
+        // Location and recording date. A new writer starts with none, and .mp4
+        // has no place for the camera model, so that one is always dropped.
+        if keepsMetadata, let metadata = try? await asset.load(.metadata) {
+            writer.metadata = metadata
+        }
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.hevc,
             AVVideoWidthKey: width,

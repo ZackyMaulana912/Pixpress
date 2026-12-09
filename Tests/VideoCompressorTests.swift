@@ -109,6 +109,32 @@ struct VideoCompressorTests {
         #expect(info.colorPrimaries == AVVideoColorPrimaries_P3_D65)
     }
 
+    @Test func locationIsRemovedByDefault() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo("klip.mov", metadata: TestFiles.sampleVideoMetadata())
+        #expect(try await TestFiles.metadataKeys(of: input).contains(.commonKeyLocation))
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false)
+
+        let output = try #require(result.output)
+        #expect(try await TestFiles.metadataKeys(of: output).isEmpty)
+    }
+
+    /// .mp4 has no place for the camera model, but location and date stay.
+    @Test func locationAndDateStayWhenChosen() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo("klip.mov", metadata: TestFiles.sampleVideoMetadata())
+
+        let result = try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: true)
+
+        let output = try #require(result.output)
+        let kept = try await TestFiles.metadataKeys(of: output)
+        #expect(kept.contains(.commonKeyLocation))
+        #expect(kept.contains(.commonKeyCreationDate))
+    }
+
     @Test func brokenVideoFailsWithAClearMessage() async throws {
         let files = try TestFiles()
         defer { files.remove() }
