@@ -154,6 +154,24 @@ struct VideoCompressorTests {
         #expect((values.last ?? 0) >= 0.95)
     }
 
+    @Test func stopsWhenCancelledAndLeavesNothingBehind() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = try await files.writeVideo("klip.mov", width: 1280, height: 720, seconds: 6)
+        let (started, signal) = AsyncStream<Void>.makeStream()
+
+        let task = Task {
+            try await VideoCompressor.compress(input, preset: .balanced, keepsMetadata: false) { _ in
+                signal.yield()
+            }
+        }
+        for await _ in started { break }
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(files.contents() == ["klip.mov"])
+    }
+
     @Test func brokenVideoFailsWithAClearMessage() async throws {
         let files = try TestFiles()
         defer { files.remove() }

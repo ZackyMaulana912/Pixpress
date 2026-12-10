@@ -107,6 +107,7 @@ enum VideoCompressor {
         } catch {
             reader.cancelReading()
             writer.cancelWriting()
+            if error is CancellationError || Task.isCancelled { throw CancellationError() }
             throw reader.status == .failed ? CompressionError.unreadable : CompressionError.writeFailed
         }
         await writer.finishWriting()

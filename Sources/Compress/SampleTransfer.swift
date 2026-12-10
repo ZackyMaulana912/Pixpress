@@ -1,7 +1,8 @@
 import AVFoundation
 
 /// Moves samples from one reader output to one writer input until the
-/// output runs dry, then tells the input it is finished.
+/// output runs dry, then tells the input it is finished. Stops with
+/// `CancellationError` as soon as the task is cancelled.
 enum SampleTransfer {
     typealias Provider = AVAssetReaderOutput.Provider<CMReadySampleBuffer<CMSampleBuffer.DynamicContent>>
     typealias Receiver = AVAssetWriterInput.SampleBufferReceiver
@@ -12,6 +13,7 @@ enum SampleTransfer {
         onSample: (CMTime) -> Void = { _ in }
     ) async throws {
         while let sample = try await provider.next() {
+            try Task.checkCancellation()
             try await receiver.append(sample)
             onSample(sample.presentationTimeStamp)
         }
