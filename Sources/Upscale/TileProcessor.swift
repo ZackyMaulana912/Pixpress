@@ -32,6 +32,8 @@ enum TileProcessor {
 
         for row in rows {
             for column in columns {
+                // Checked between tiles, so a cancelled upscale stops within one tile.
+                try Task.checkCancellation()
                 try autoreleasepool {
                     copy(source.bitmap, x: column.start, y: row.start, into: input)
                     let result = try predict(model, input: input, colorSpace: source.bitmap.colorSpace)

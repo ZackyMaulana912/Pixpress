@@ -26,6 +26,22 @@ struct UpscalerTests {
         #expect(files.contents() == ["foto-pixpress-2x.jpg", "foto.jpg"])
     }
 
+    @Test func stopsWhenCancelledAndLeavesNothingBehind() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let input = files.writeImage("foto.jpg", type: "public.jpeg", quality: 0.9, image: TestFiles.makeImage(width: 1200, height: 800))
+        let (started, signal) = AsyncStream<Void>.makeStream()
+
+        let task = Task {
+            try Upscaler.upscale(input, scale: .double, keepsMetadata: false) { _ in signal.yield() }
+        }
+        for await _ in started { break }
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(files.contents() == ["foto.jpg"])
+    }
+
     @Test func quadruplesASmallPngAndKeepsTransparency() throws {
         let files = try TestFiles()
         defer { files.remove() }
