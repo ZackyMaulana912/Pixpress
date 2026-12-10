@@ -4,6 +4,7 @@ import SwiftUI
 struct FileRow: View {
     let job: FileJob
     let onRemove: () -> Void
+    let onCancel: () -> Void
 
     @State private var isHovered = false
 
@@ -69,7 +70,13 @@ struct FileRow: View {
 
     @ViewBuilder
     private var trailing: some View {
-        if isHovered && !job.state.isPending {
+        if isHovered && canCancel {
+            Button("Batalkan", systemImage: "stop.circle.fill", action: onCancel)
+                .help("Batalkan")
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+        } else if isHovered && !job.state.isPending {
             HStack(spacing: 6) {
                 if let output = job.state.output {
                     Button("Tampilkan di Finder", systemImage: "magnifyingglass.circle.fill") {
@@ -110,6 +117,16 @@ struct FileRow: View {
                 Image(systemName: "xmark.circle")
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    /// Matches what the queue can stop: anything still waiting, plus a running
+    /// video or upscale. A running photo or PDF finishes within moments.
+    private var canCancel: Bool {
+        switch job.state {
+        case .waiting: true
+        case .processing: job.mode == .upscale || job.isVideo
+        default: false
         }
     }
 

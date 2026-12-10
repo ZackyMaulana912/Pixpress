@@ -4,6 +4,7 @@ struct PanelView: View {
     @Bindable var model: PanelModel
     @Bindable var settings: AppSettings
     let onDrop: ([URL]) -> Bool
+    let onCancel: (FileJob.ID) -> Void
     let onQuit: () -> Void
 
     @State private var isShowingSettings = false
@@ -20,7 +21,7 @@ struct PanelView: View {
                 case .upscale: ScalePicker(selection: $settings.upscaleScale)
                 }
                 DropZone(mode: model.mode, onDrop: onDrop)
-                FileList(jobs: model.jobs) { model.remove($0) }
+                FileList(jobs: model.jobs, onRemove: { model.remove($0) }, onCancel: { onCancel($0.id) })
             }
             footer
         }

@@ -91,6 +91,7 @@ final class PanelController {
             model: model,
             settings: settings,
             onDrop: { [weak self] urls in self?.queue.add(urls) ?? false },
+            onCancel: { [weak self] id in self?.queue.cancel(id) },
             onQuit: { NSApp.terminate(nil) }
         )
         let hosting = NSHostingView(rootView: rootView)
