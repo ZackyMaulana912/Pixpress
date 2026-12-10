@@ -156,4 +156,43 @@ struct JobQueueTests {
         #expect(model.jobs.first?.state == .failed(message: "Upscale hanya untuk gambar"))
         #expect(files.contents() == ["klip.mov"])
     }
+
+    @Test func cancelledWaitingFileIsSkipped() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let first = try await files.writeVideo("klip0.mov", width: 1280, height: 720, seconds: 4)
+        let second = try await files.writeVideo("klip1.mov")
+        let model = PanelModel()
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+
+        queue.add([first, second])
+        let waiting = try #require(model.jobs.last)
+        #expect(waiting.state == .waiting)
+        queue.cancel(waiting.id)
+        #expect(model.job(withID: waiting.id)?.state == .cancelled)
+        _ = try await waitUntilIdle(model)
+
+        #expect(model.job(withID: waiting.id)?.state == .cancelled)
+        #expect(files.contents() == ["klip0-pixpress.mp4", "klip0.mov", "klip1.mov"])
+    }
+
+    @Test func cancelledRunningVideoStopsAndLeavesNothingBehind() async throws {
+        let files = try TestFiles()
+        defer { files.remove() }
+        let video = try await files.writeVideo("klip.mov", width: 1280, height: 720, seconds: 6)
+        let model = PanelModel()
+        let queue = JobQueue(model: model, settings: AppSettings(defaults: MemoryStore()))
+
+        queue.add([video])
+        let job = try #require(model.jobs.first)
+        let deadline = ContinuousClock.now + .seconds(30)
+        while model.job(withID: job.id)?.progress == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        queue.cancel(job.id)
+        _ = try await waitUntilIdle(model)
+
+        #expect(model.job(withID: job.id)?.state == .cancelled)
+        #expect(files.contents() == ["klip.mov"])
+    }
 }

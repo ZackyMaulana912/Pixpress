@@ -17,6 +17,7 @@ final class JobQueue {
     private var runningCount = 0
     private var runningUpscales = 0
     private var runningVideos = 0
+    private var tasks: [FileJob.ID: Task<Void, Never>] = [:]
 
     init(model: PanelModel, settings: AppSettings) {
         self.model = model
@@ -30,6 +31,17 @@ final class JobQueue {
         )
         if added { startWaitingJobs() }
         return added
+    }
+
+    /// A waiting file is skipped at once. A running video or upscale stops at
+    /// its next checkpoint and leaves no file behind. Photos and PDFs finish
+    /// too quickly to stop, so they keep their result.
+    func cancel(_ id: FileJob.ID) {
+        switch model.job(withID: id)?.state {
+        case .waiting: model.update(id, to: .cancelled)
+        case .processing: tasks[id]?.cancel()
+        default: break
+        }
     }
 
     private func canStart(_ job: FileJob) -> Bool {
@@ -54,8 +66,9 @@ final class JobQueue {
             let report: @Sendable (Double) -> Void = { [model] progress in
                 Task { @MainActor in model.setProgress(job.id, to: progress) }
             }
-            Task {
+            tasks[job.id] = Task {
                 let state = await Self.process(job, keepsMetadata: keepsMetadata, report: report)
+                tasks[job.id] = nil
                 model.update(job.id, to: state)
                 runningCount -= 1
                 if job.mode == .upscale { runningUpscales -= 1 }
@@ -93,6 +106,8 @@ final class JobQueue {
                 }
                 return .upscaled(output: result.output, byteCount: result.byteCount, width: result.width, height: result.height)
             }
+        } catch is CancellationError {
+            return .cancelled
         } catch let error as LocalizedError {
             return .failed(message: error.errorDescription ?? "Gagal memproses file")
         } catch {
