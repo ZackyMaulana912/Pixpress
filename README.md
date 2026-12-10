@@ -35,6 +35,8 @@ Ukuran file foto, PDF, dan video (dalam MB) sering terlalu besar saat mau dikiri
 
 Bisa juga tanpa membuka panel: klik kanan file di Finder, lalu pilih **Services > Compress dengan Pixpress** atau **Services > Upscale dengan Pixpress**. Bisa untuk beberapa file sekaligus. Kalau menunya belum muncul, nyalakan di **System Settings > Keyboard > Keyboard Shortcuts > Services > Files and Folders**.
 
+Mau berhenti di tengah jalan? Arahkan kursor ke file yang masih menunggu, video yang sedang diproses, atau gambar yang sedang di-upscale, lalu klik tombol batal. File yang belum selesai tidak disimpan.
+
 Hasilnya disimpan di folder yang sama dengan nama berakhiran `-pixpress`. File asli tidak pernah diubah. Info kamera dan lokasi GPS dihapus dari hasil, kecuali kamu menyalakan opsi untuk mempertahankannya. Untuk video, opsi itu mempertahankan lokasi dan tanggal rekam saja, karena format MP4 tidak punya tempat untuk info kamera.
 
 Format hasil gambar bisa dipilih di Pengaturan, berlaku untuk Compress dan Upscale:
