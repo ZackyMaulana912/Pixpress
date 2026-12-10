@@ -61,6 +61,9 @@ struct FileRow: View {
         case .failed(let message):
             Text(message)
                 .foregroundStyle(.orange)
+        case .cancelled:
+            Text("\(originalSize) · Dibatalkan")
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -103,6 +106,9 @@ struct FileRow: View {
             case .failed:
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
+            case .cancelled:
+                Image(systemName: "xmark.circle")
+                    .foregroundStyle(.secondary)
             }
         }
     }

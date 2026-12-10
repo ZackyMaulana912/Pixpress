@@ -8,11 +8,13 @@ enum JobState: Hashable, Sendable {
     case alreadyOptimal
     case upscaled(output: URL, byteCount: Int64, width: Int, height: Int)
     case failed(message: String)
+    /// Stopped by the user before it finished. Nothing was written.
+    case cancelled
 
     var isPending: Bool {
         switch self {
         case .waiting, .processing: true
-        case .compressed, .alreadyOptimal, .upscaled, .failed: false
+        case .compressed, .alreadyOptimal, .upscaled, .failed, .cancelled: false
         }
     }
 
@@ -20,7 +22,7 @@ enum JobState: Hashable, Sendable {
     var output: URL? {
         switch self {
         case .compressed(let output, _), .upscaled(let output, _, _, _): output
-        case .waiting, .processing, .alreadyOptimal, .failed: nil
+        case .waiting, .processing, .alreadyOptimal, .failed, .cancelled: nil
         }
     }
 }
