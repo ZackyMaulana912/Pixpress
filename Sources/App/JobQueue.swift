@@ -94,15 +94,11 @@ final class JobQueue {
             case .compress:
                 return try compress(job.url, preset: job.preset, keepsMetadata: keepsMetadata, format: job.outputFormat)
             case .upscale:
-                var lastPercent = -1
+                var steps = WholePercentProgress()
                 let result = try Upscaler.upscale(
                     job.url, scale: job.scale, keepsMetadata: keepsMetadata, format: job.outputFormat
                 ) { fraction in
-                    // Whole percents only, so the panel is not redrawn for every tile.
-                    let percent = Int(fraction * 100)
-                    guard percent != lastPercent else { return }
-                    lastPercent = percent
-                    report(fraction)
+                    if let percent = steps.step(fraction) { report(percent) }
                 }
                 return .upscaled(output: result.output, byteCount: result.byteCount, width: result.width, height: result.height)
             }

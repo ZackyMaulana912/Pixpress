@@ -93,13 +93,10 @@ enum VideoCompressor {
             // Both run at once, since the writer interleaves the tracks and
             // waits for whichever one falls behind.
             let seconds = duration.seconds
-            var lastPercent = -1
+            var steps = WholePercentProgress()
             async let video: Void = SampleTransfer.copy(from: videoProvider, to: videoReceiver) { time in
-                guard seconds > 0 else { return }
-                let percent = min(Int(time.seconds / seconds * 100), 100)
-                guard percent > lastPercent else { return }
-                lastPercent = percent
-                progress(Double(percent) / 100)
+                guard seconds > 0, let fraction = steps.step(time.seconds / seconds) else { return }
+                progress(fraction)
             }
             async let sound: Void = SampleTransfer.copyIfPresent(from: audioProvider, to: audioReceiver)
             try await video
